@@ -59,6 +59,12 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-income: var(--income);
+  --color-income-foreground: var(--income-foreground);
+  --color-expense: var(--expense);
+  --color-expense-foreground: var(--expense-foreground);
+  --color-remaining: var(--remaining);
+  --color-remaining-foreground: var(--remaining-foreground);
 }
 
 :root {
@@ -95,6 +101,12 @@
   --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
   --sidebar-border: oklch(0.929 0.013 255.508);
   --sidebar-ring: oklch(0.704 0.04 256.788);
+  --income: oklch(0.65 0.18 145);
+  --income-foreground: oklch(1 0 0);
+  --expense: oklch(0.6 0.22 25);
+  --expense-foreground: oklch(1 0 0);
+  --remaining: oklch(0.55 0.18 250);
+  --remaining-foreground: oklch(1 0 0);
 }
 
 .dark {
@@ -130,6 +142,12 @@
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.551 0.027 264.364);
+  --income: oklch(0.7 0.16 145);
+  --income-foreground: oklch(0.129 0.042 264.695);
+  --expense: oklch(0.65 0.2 25);
+  --expense-foreground: oklch(1 0 0);
+  --remaining: oklch(0.65 0.16 250);
+  --remaining-foreground: oklch(1 0 0);
 }
 
 @layer base {
