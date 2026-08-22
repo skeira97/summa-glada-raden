@@ -1,0 +1,86 @@
+export type CategoryId =
+  | "boende"
+  | "mat"
+  | "transport"
+  | "noje"
+  | "halsa"
+  | "prenumerationer"
+  | "sparande"
+  | "ovrigt";
+
+export const CATEGORIES: { id: CategoryId; label: string; color: string }[] = [
+  { id: "boende", label: "Boende", color: "var(--chart-1)" },
+  { id: "mat", label: "Mat", color: "var(--chart-2)" },
+  { id: "transport", label: "Transport", color: "var(--chart-3)" },
+  { id: "noje", label: "Nöje", color: "var(--chart-4)" },
+  { id: "halsa", label: "Hälsa", color: "var(--chart-5)" },
+  { id: "prenumerationer", label: "Prenumerationer", color: "var(--chart-6)" },
+  { id: "sparande", label: "Sparande", color: "var(--chart-7)" },
+  { id: "ovrigt", label: "Övrigt", color: "var(--chart-8)" },
+];
+
+export function categoryOf(id: string) {
+  return CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[CATEGORIES.length - 1];
+}
+
+export function formatCurrency(value: number): string {
+  return new Intl.NumberFormat("sv-SE", {
+    style: "currency",
+    currency: "SEK",
+    maximumFractionDigits: 0,
+  }).format(Number.isFinite(value) ? value : 0);
+}
+
+export function parseAmount(value: string | number | null | undefined): number {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (!value) return 0;
+  const cleaned = String(value).replace(/\s/g, "").replace(/kr/gi, "").replace(",", ".");
+  const n = Number.parseFloat(cleaned);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Try to split a quick-entry line like "Hyra 8500" into name + amount. */
+export function parseQuickEntry(input: string): { name: string; amount: number } | null {
+  const match = input.trim().match(/^(.*?)[\s:]+(-?[\d\s.,]+)\s*(kr)?$/i);
+  if (!match || !match[1]?.trim()) return null;
+  const amount = parseAmount(match[2] ?? "");
+  if (!amount) return null;
+  return { name: match[1].trim(), amount };
+}
+
+/** First day of a month as an ISO date string (YYYY-MM-01). */
+export function monthKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  return `${y}-${m}-01`;
+}
+
+export function currentMonthKey(): string {
+  return monthKey(new Date());
+}
+
+export function shiftMonth(key: string, delta: number): string {
+  const [y, m] = key.split("-").map(Number);
+  return monthKey(new Date((y ?? 1970), (m ?? 1) - 1 + delta, 1));
+}
+
+export function formatMonthLabel(key: string): string {
+  const [y, m] = key.split("-").map(Number);
+  const label = new Intl.DateTimeFormat("sv-SE", {
+    month: "long",
+    year: "numeric",
+  }).format(new Date((y ?? 1970), (m ?? 1) - 1, 1));
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** Days remaining in the month (including today) — 0 for past months, full length for future. */
+export function daysLeftInMonth(key: string, now = new Date()): number {
+  const [y, m] = key.split("-").map(Number);
+  const year = y ?? now.getFullYear();
+  const month = (m ?? 1) - 1;
+  const total = new Date(year, month + 1, 0).getDate();
+  const isCurrent = now.getFullYear() === year && now.getMonth() === month;
+  if (isCurrent) return total - now.getDate() + 1;
+  const isPast = new Date(year, month, 1) < new Date(now.getFullYear(), now.getMonth(), 1);
+  return isPast ? 0 : total;
+}

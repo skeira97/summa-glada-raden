@@ -1,0 +1,230 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
+export type BudgetMonth = {
+  id: string;
+  month: string;
+  income: number;
+  savings: number;
+};
+
+export type Expense = {
+  id: string;
+  month_id: string;
+  name: string;
+  amount: number;
+  category: string;
+  sort_order: number;
+};
+
+export type RecurringExpense = {
+  id: string;
+  name: string;
+  amount: number;
+  category: string;
+  active: boolean;
+};
+
+async function requireUserId(): Promise<string> {
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) throw new Error("Inte inloggad");
+  return data.user.id;
+}
+
+/** Fetch the month row, creating it (and seeding recurring expenses) if missing. */
+export function useMonth(monthKey: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["month", monthKey],
+    enabled,
+    queryFn: async (): Promise<BudgetMonth> => {
+      const userId = await requireUserId();
+      const existing = await supabase
+        .from("budget_months")
+        .select("id, month, income, savings")
+        .eq("month", monthKey)
+        .maybeSingle();
+      if (existing.error) throw existing.error;
+      if (existing.data) return existing.data as BudgetMonth;
+
+      const created = await supabase
+        .from("budget_months")
+        .insert({ user_id: userId, month: monthKey })
+        .select("id, month, income, savings")
+        .single();
+      if (created.error) throw created.error;
+
+      // Carry over income from the previous month and seed active fixed costs.
+      const prev = await supabase
+        .from("budget_months")
+        .select("income")
+        .lt("month", monthKey)
+        .order("month", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (prev.data?.income) {
+        await supabase
+          .from("budget_months")
+          .update({ income: prev.data.income })
+          .eq("id", created.data.id);
+        created.data.income = prev.data.income;
+      }
+
+      const recurring = await supabase
+        .from("recurring_expenses")
+        .select("name, amount, category")
+        .eq("active", true);
+      if (recurring.data?.length) {
+        await supabase.from("expenses").insert(
+          recurring.data.map((r, i) => ({
+            user_id: userId,
+            month_id: created.data.id,
+            name: r.name,
+            amount: r.amount,
+            category: r.category,
+            sort_order: i,
+          })),
+        );
+      }
+      return created.data as BudgetMonth;
+    },
+  });
+}
+
+export function useExpenses(monthId: string | undefined) {
+  return useQuery({
+    queryKey: ["expenses", monthId],
+    enabled: Boolean(monthId),
+    queryFn: async (): Promise<Expense[]> => {
+      const { data, error } = await supabase
+        .from("expenses")
+        .select("id, month_id, name, amount, category, sort_order")
+        .eq("month_id", monthId!)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return (data ?? []) as Expense[];
+    },
+  });
+}
+
+export function useRecurring() {
+  return useQuery({
+    queryKey: ["recurring"],
+    queryFn: async (): Promise<RecurringExpense[]> => {
+      const { data, error } = await supabase
+        .from("recurring_expenses")
+        .select("id, name, amount, category, active")
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return (data ?? []) as RecurringExpense[];
+    },
+  });
+}
+
+export function useMonthHistory() {
+  return useQuery({
+    queryKey: ["month-history"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("budget_months")
+        .select("id, month, income, savings, expenses(amount, category)")
+        .order("month", { ascending: false })
+        .limit(24);
+      if (error) throw error;
+      return (data ?? []) as Array<
+        BudgetMonth & { expenses: { amount: number; category: string }[] }
+      >;
+    },
+  });
+}
+
+export function useBudgetMutations(monthKey: string, monthId: string | undefined) {
+  const qc = useQueryClient();
+  const invalidate = () => {
+    void qc.invalidateQueries({ queryKey: ["expenses", monthId] });
+    void qc.invalidateQueries({ queryKey: ["month", monthKey] });
+    void qc.invalidateQueries({ queryKey: ["month-history"] });
+  };
+
+  const updateMonth = useMutation({
+    mutationFn: async (patch: Partial<Pick<BudgetMonth, "income" | "savings">>) => {
+      const { error } = await supabase.from("budget_months").update(patch).eq("id", monthId!);
+      if (error) throw error;
+    },
+    onSuccess: invalidate,
+  });
+
+  const addExpense = useMutation({
+    mutationFn: async (input: { name: string; amount: number; category: string; sortOrder: number }) => {
+      const userId = await requireUserId();
+      const { data, error } = await supabase
+        .from("expenses")
+        .insert({
+          user_id: userId,
+          month_id: monthId!,
+          name: input.name,
+          amount: input.amount,
+          category: input.category,
+          sort_order: input.sortOrder,
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: invalidate,
+  });
+
+  const updateExpense = useMutation({
+    mutationFn: async (input: { id: string; patch: Partial<Expense> }) => {
+      const { error } = await supabase.from("expenses").update(input.patch).eq("id", input.id);
+      if (error) throw error;
+    },
+    onSuccess: invalidate,
+  });
+
+  const removeExpense = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("expenses").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: invalidate,
+  });
+
+  return { updateMonth, addExpense, updateExpense, removeExpense };
+}
+
+export function useRecurringMutations() {
+  const qc = useQueryClient();
+  const invalidate = () => void qc.invalidateQueries({ queryKey: ["recurring"] });
+
+  const add = useMutation({
+    mutationFn: async (input: { name: string; amount: number; category: string }) => {
+      const userId = await requireUserId();
+      const { error } = await supabase.from("recurring_expenses").insert({ ...input, user_id: userId });
+      if (error) throw error;
+    },
+    onSuccess: invalidate,
+  });
+
+  const update = useMutation({
+    mutationFn: async (input: { id: string; patch: Partial<RecurringExpense> }) => {
+      const { error } = await supabase
+        .from("recurring_expenses")
+        .update(input.patch)
+        .eq("id", input.id);
+      if (error) throw error;
+    },
+    onSuccess: invalidate,
+  });
+
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("recurring_expenses").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: invalidate,
+  });
+
+  return { add, update, remove };
+}
