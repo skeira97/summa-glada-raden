@@ -1,18 +1,47 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Plus, Trash2, Wallet } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ChevronLeft, ChevronRight, Plus, Trash2, Wallet, Repeat } from "lucide-react";
+import { AppHeader } from "@/components/AppHeader";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  useBudgetMutations,
+  useExpenses,
+  useMonth,
+  useMonthHistory,
+  useRecurring,
+  useRecurringMutations,
+  type Expense,
+} from "@/lib/budget-data";
+import {
+  CATEGORIES,
+  categoryOf,
+  currentMonthKey,
+  daysLeftInMonth,
+  formatCurrency,
+  formatMonthLabel,
+  parseAmount,
+  parseQuickEntry,
+  shiftMonth,
+} from "@/lib/budget";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Utgiftskoll — Håll koll på din ekonomi" },
-      { name: "description", content: "Enkel svensk utgifts- och inkomsttracker. Lägg till utgifter, se totalsumma och hur mycket du har kvar att leva på." },
+      { name: "description", content: "Svensk budgetapp: lägg till utgifter, kategorisera, återkommande fasta kostnader och se hur mycket du har kvar att leva på — synkat mellan dator och mobil." },
       { property: "og:title", content: "Utgiftskoll — Håll koll på din ekonomi" },
-      { property: "og:description", content: "Enkel svensk utgifts- och inkomsttracker. Lägg till utgifter, se totalsumma och hur mycket du har kvar att leva på." },
+      { property: "og:description", content: "Svensk budgetapp: lägg till utgifter, kategorisera, återkommande fasta kostnader och se hur mycket du har kvar att leva på." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -20,283 +49,402 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Expense = {
-  id: string;
-  name: string;
-  amount: string;
-};
-
-type AppState = {
-  income: string;
-  savings: string;
-  expenses: Expense[];
-};
-
-const STORAGE_KEY = "utgiftskoll-state-v1";
-
-const initialExpense = (): Expense => ({
-  id: crypto.randomUUID(),
-  name: "",
-  amount: "",
-});
-
-const defaultState: AppState = {
-  income: "",
-  savings: "",
-  expenses: [initialExpense()],
-};
-
-function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("sv-SE", {
-    style: "currency",
-    currency: "SEK",
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
-function parseAmount(value: string): number {
-  const cleaned = value.replace(/\s/g, "").replace(",", ".");
-  const n = Number.parseFloat(cleaned);
-  return Number.isFinite(n) ? n : 0;
-}
-
 function Index() {
-  const [income, setIncome] = useState<string>(defaultState.income);
-  const [savings, setSavings] = useState<string>(defaultState.savings);
-  const [expenses, setExpenses] = useState<Expense[]>(defaultState.expenses);
-  const [hydrated, setHydrated] = useState(false);
+  const { user, loading } = useAuth();
 
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as AppState;
-        setIncome(parsed.income ?? "");
-        setSavings(parsed.savings ?? "");
-        setExpenses(
-          Array.isArray(parsed.expenses) && parsed.expenses.length > 0
-            ? parsed.expenses
-            : [initialExpense()],
-        );
-      }
-    } catch {
-      // ignore corrupt storage
-    }
-    setHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    const state: AppState = { income, savings, expenses };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }, [income, savings, expenses, hydrated]);
-
-  const totalExpenses = useMemo(
-    () => expenses.reduce((sum, e) => sum + parseAmount(e.amount), 0),
-    [expenses],
-  );
-
-  const remaining = useMemo(
-    () => parseAmount(income) - totalExpenses - parseAmount(savings),
-    [income, totalExpenses, savings],
-  );
-
-  const updateExpense = (id: string, patch: Partial<Expense>) => {
-    setExpenses((prev) =>
-      prev.map((e) => (e.id === id ? { ...e, ...patch } : e)),
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <p className="text-sm text-muted-foreground">Laddar…</p>
+      </div>
     );
-  };
+  }
 
-  const addExpense = () => {
-    setExpenses((prev) => [...prev, initialExpense()]);
-  };
-
-  const removeExpense = (id: string) => {
-    setExpenses((prev) => {
-      if (prev.length <= 1) {
-        return [initialExpense()];
-      }
-      return prev.filter((e) => e.id !== id);
-    });
-  };
-
-  const handleIncomeKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      const firstName = document.getElementById(`expense-name-${expenses[0]?.id}`);
-      firstName?.focus();
-    }
-  };
-
-  const handleExpenseKeyDown = (
-    e: React.KeyboardEvent<HTMLInputElement>,
-    index: number,
-  ) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      if (index === expenses.length - 1) {
-        addExpense();
-        // focus the new row's name input in the next tick
-        setTimeout(() => {
-          const inputs = document.querySelectorAll<HTMLInputElement>("[id^='expense-name-']");
-          inputs[inputs.length - 1]?.focus();
-        }, 0);
-      } else {
-        const next = document.getElementById(`expense-name-${expenses[index + 1]?.id}`);
-        next?.focus();
-      }
-    }
-  };
+  if (!user) return <Landing />;
 
   return (
     <div className="min-h-screen bg-background px-4 py-6 sm:py-10">
       <div className="mx-auto max-w-xl space-y-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-income text-income-foreground">
-            <Wallet className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Utgiftskoll
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Håll koll på din ekonomi
-            </p>
-          </div>
-        </div>
-
-        <Card className="border-income/20">
-          <CardHeader className="pb-4">
-            <CardTitle className="text-income">Inkomst netto</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Label htmlFor="income" className="sr-only">
-              Inkomst netto
-            </Label>
-            <Input
-              id="income"
-              type="text"
-              inputMode="decimal"
-              placeholder="t.ex. 25 000"
-              value={income}
-              onChange={(e) => setIncome(e.target.value)}
-              onKeyDown={handleIncomeKeyDown}
-              className="text-right text-lg"
-            />
-            <p className="mt-2 text-right text-2xl font-semibold text-income">
-              {formatCurrency(parseAmount(income))}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-expense/20">
-          <CardHeader className="pb-4">
-            <CardTitle className="text-expense">Utgifter</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {expenses.map((expense, index) => (
-              <div key={expense.id} className="flex items-end gap-2">
-                <div className="flex-1">
-                  <Label htmlFor={`expense-name-${expense.id}`} className="sr-only">
-                    Utgift
-                  </Label>
-                  <Input
-                    id={`expense-name-${expense.id}`}
-                    type="text"
-                    placeholder="Namn på utgift"
-                    value={expense.name}
-                    onChange={(e) =>
-                      updateExpense(expense.id, { name: e.target.value })
-                    }
-                    onKeyDown={(e) => handleExpenseKeyDown(e, index)}
-                  />
-                </div>
-                <div className="w-28 sm:w-36">
-                  <Label htmlFor={`expense-amount-${expense.id}`} className="sr-only">
-                    Summa
-                  </Label>
-                  <Input
-                    id={`expense-amount-${expense.id}`}
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="kr"
-                    value={expense.amount}
-                    onChange={(e) =>
-                      updateExpense(expense.id, { amount: e.target.value })
-                    }
-                    onKeyDown={(e) => handleExpenseKeyDown(e, index)}
-                    className="text-right"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => removeExpense(expense.id)}
-                  aria-label="Ta bort utgift"
-                  className="text-muted-foreground hover:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            ))}
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={addExpense}
-            >
-              <Plus className="h-4 w-4" />
-              Lägg till utgift
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-4">
-            <CardTitle>Sammanfattning</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Totala utgifter</span>
-              <span className="font-semibold text-expense">
-                {formatCurrency(totalExpenses)}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Label htmlFor="savings" className="sr-only">
-                Spara
-              </Label>
-              <span className="text-muted-foreground">Spara</span>
-              <Input
-                id="savings"
-                type="text"
-                inputMode="decimal"
-                placeholder="0"
-                value={savings}
-                onChange={(e) => setSavings(e.target.value)}
-                className="ml-auto w-28 text-right sm:w-36"
-              />
-            </div>
-            <div className="flex items-center justify-between border-t pt-4">
-              <span className="text-muted-foreground">Total summa</span>
-              <span className="font-semibold">
-                {formatCurrency(totalExpenses + parseAmount(savings))}
-              </span>
-            </div>
-            <div className="flex items-center justify-between rounded-lg bg-remaining p-4 text-remaining-foreground">
-              <span className="font-medium">Att leva på</span>
-              <span className="text-2xl font-bold">
-                {formatCurrency(remaining)}
-              </span>
-            </div>
-          </CardContent>
-        </Card>
-
-        <p className="text-center text-xs text-muted-foreground">
-          Dina siffror sparas automatiskt i den här webbläsaren.
-        </p>
+        <AppHeader email={user.email} />
+        <BudgetApp />
       </div>
+    </div>
+  );
+}
+
+function Landing() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <div className="w-full max-w-md space-y-6 text-center">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-income text-income-foreground">
+          <Wallet className="h-7 w-7" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold tracking-tight">Utgiftskoll</h1>
+          <p className="text-muted-foreground">
+            Håll koll på inkomst, utgifter och hur mycket du har kvar att leva på — varje månad,
+            synkat mellan dator och mobil.
+          </p>
+        </div>
+        <ul className="mx-auto space-y-2 text-left text-sm text-muted-foreground">
+          <li>• Återkommande fasta utgifter fylls i automatiskt varje ny månad</li>
+          <li>• Kategorier visar vart pengarna faktiskt går</li>
+          <li>• Dagsbudget för resten av månaden</li>
+          <li>• Historik och jämförelse mot förra månaden</li>
+        </ul>
+        <Button asChild size="lg" className="w-full">
+          <Link to="/auth">Kom igång</Link>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function BudgetApp() {
+  const [month, setMonth] = useState<string>(currentMonthKey());
+  const { data: monthRow, isLoading: monthLoading } = useMonth(month, true);
+  const { data: expenses = [] } = useExpenses(monthRow?.id);
+  const { data: history = [] } = useMonthHistory();
+  const { data: recurring = [] } = useRecurring();
+  const { updateMonth, addExpense, updateExpense, removeExpense } = useBudgetMutations(
+    month,
+    monthRow?.id,
+  );
+  const { add: addRecurring } = useRecurringMutations();
+
+  const [income, setIncome] = useState("");
+  const [savings, setSavings] = useState("");
+
+  useEffect(() => {
+    if (!monthRow) return;
+    setIncome(monthRow.income ? String(Number(monthRow.income)) : "");
+    setSavings(monthRow.savings ? String(Number(monthRow.savings)) : "");
+  }, [monthRow?.id, monthRow?.income, monthRow?.savings]);
+
+  const totalExpenses = useMemo(
+    () => expenses.reduce((sum, e) => sum + Number(e.amount), 0),
+    [expenses],
+  );
+  const savingsNum = parseAmount(savings);
+  const incomeNum = parseAmount(income);
+  const remaining = incomeNum - totalExpenses - savingsNum;
+
+  const daysLeft = daysLeftInMonth(month);
+  const perDay = daysLeft > 0 ? remaining / daysLeft : 0;
+
+  const prevMonthRow = history.find((h) => h.month === shiftMonth(month, -1));
+  const prevSpent = prevMonthRow
+    ? (prevMonthRow.expenses ?? []).reduce((s, e) => s + Number(e.amount), 0)
+    : null;
+  const diffVsPrev = prevSpent === null ? null : totalExpenses - prevSpent;
+
+  const byCategory = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const e of expenses) {
+      map.set(e.category, (map.get(e.category) ?? 0) + Number(e.amount));
+    }
+    return [...map.entries()]
+      .map(([id, amount]) => ({ ...categoryOf(id), amount }))
+      .filter((c) => c.amount > 0)
+      .sort((a, b) => b.amount - a.amount);
+  }, [expenses]);
+
+  const [quick, setQuick] = useState("");
+  const [quickCategory, setQuickCategory] = useState("ovrigt");
+
+  const submitQuick = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseQuickEntry(quick);
+    const name = parsed?.name ?? quick.trim();
+    if (!name) return;
+    addExpense.mutate({
+      name,
+      amount: parsed?.amount ?? 0,
+      category: quickCategory,
+      sortOrder: expenses.length,
+    });
+    setQuick("");
+  };
+
+  const savedNames = new Set(recurring.map((r) => r.name.toLowerCase()));
+
+  return (
+    <>
+      {/* Månadsväljare */}
+      <div className="flex items-center justify-between rounded-xl border bg-card p-2">
+        <Button variant="ghost" size="icon" aria-label="Föregående månad" onClick={() => setMonth((m) => shiftMonth(m, -1))}>
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+        <div className="text-center">
+          <p className="font-semibold">{formatMonthLabel(month)}</p>
+          {daysLeft > 0 ? (
+            <p className="text-xs text-muted-foreground">{daysLeft} dagar kvar</p>
+          ) : (
+            <p className="text-xs text-muted-foreground">Avslutad månad</p>
+          )}
+        </div>
+        <Button variant="ghost" size="icon" aria-label="Nästa månad" onClick={() => setMonth((m) => shiftMonth(m, 1))}>
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+      </div>
+
+      {monthLoading ? (
+        <p className="text-sm text-muted-foreground">Laddar månad…</p>
+      ) : (
+        <>
+          <Card className="border-income/20">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-income">Inkomst netto</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Label htmlFor="income" className="sr-only">Inkomst netto</Label>
+              <Input
+                id="income"
+                inputMode="decimal"
+                placeholder="t.ex. 25 000"
+                value={income}
+                onChange={(e) => setIncome(e.target.value)}
+                onBlur={() => updateMonth.mutate({ income: parseAmount(income) })}
+                className="text-right text-lg"
+              />
+              <p className="mt-2 text-right text-2xl font-semibold text-income">
+                {formatCurrency(incomeNum)}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-expense/20">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-expense">Utgifter</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {expenses.map((expense) => (
+                <ExpenseRow
+                  key={expense.id}
+                  expense={expense}
+                  isRecurring={savedNames.has(expense.name.toLowerCase())}
+                  onSave={(patch) => updateExpense.mutate({ id: expense.id, patch })}
+                  onRemove={() => removeExpense.mutate(expense.id)}
+                  onMakeRecurring={() =>
+                    addRecurring.mutate({
+                      name: expense.name,
+                      amount: Number(expense.amount),
+                      category: expense.category,
+                    })
+                  }
+                />
+              ))}
+
+              <form onSubmit={submitQuick} className="space-y-2 border-t pt-3">
+                <Label htmlFor="quick" className="text-xs text-muted-foreground">
+                  Snabbinmatning — skriv t.ex. ”Mat 1200” och tryck Enter
+                </Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="quick"
+                    placeholder="Mat 1200"
+                    value={quick}
+                    onChange={(e) => setQuick(e.target.value)}
+                  />
+                  <Select value={quickCategory} onValueChange={setQuickCategory}>
+                    <SelectTrigger className="w-36">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CATEGORIES.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button type="submit" size="icon" aria-label="Lägg till utgift">
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+
+          {byCategory.length > 0 ? (
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle>Vart pengarna går</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex h-3 w-full overflow-hidden rounded-full bg-muted">
+                  {byCategory.map((c) => (
+                    <div
+                      key={c.id}
+                      style={{
+                        width: `${(c.amount / totalExpenses) * 100}%`,
+                        backgroundColor: c.color,
+                      }}
+                    />
+                  ))}
+                </div>
+                <ul className="space-y-1.5">
+                  {byCategory.map((c) => (
+                    <li key={c.id} className="flex items-center gap-2 text-sm">
+                      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c.color }} />
+                      <span>{c.label}</span>
+                      <span className="ml-auto font-medium">{formatCurrency(c.amount)}</span>
+                      <span className="w-12 text-right text-xs text-muted-foreground">
+                        {Math.round((c.amount / totalExpenses) * 100)}%
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          <Card>
+            <CardHeader className="pb-4">
+              <CardTitle>Sammanfattning</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Totala utgifter</span>
+                <span className="font-semibold text-expense">{formatCurrency(totalExpenses)}</span>
+              </div>
+
+              {diffVsPrev !== null ? (
+                <p className="text-xs text-muted-foreground">
+                  {diffVsPrev === 0
+                    ? "Samma som förra månaden."
+                    : diffVsPrev > 0
+                      ? `${formatCurrency(diffVsPrev)} mer än förra månaden.`
+                      : `${formatCurrency(Math.abs(diffVsPrev))} mindre än förra månaden.`}
+                </p>
+              ) : null}
+
+              <div className="flex items-center gap-2">
+                <Label htmlFor="savings" className="sr-only">Spara</Label>
+                <span className="text-muted-foreground">Spara</span>
+                <Input
+                  id="savings"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={savings}
+                  onChange={(e) => setSavings(e.target.value)}
+                  onBlur={() => updateMonth.mutate({ savings: parseAmount(savings) })}
+                  className="ml-auto w-28 text-right sm:w-36"
+                />
+              </div>
+
+              <div className="flex items-center justify-between border-t pt-4">
+                <span className="text-muted-foreground">Total summa</span>
+                <span className="font-semibold">{formatCurrency(totalExpenses + savingsNum)}</span>
+              </div>
+
+              <div className="rounded-lg bg-remaining p-4 text-remaining-foreground">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium">Att leva på</span>
+                  <span className="text-2xl font-bold">{formatCurrency(remaining)}</span>
+                </div>
+                {daysLeft > 0 ? (
+                  <p className="mt-1 text-sm opacity-90">
+                    ≈ {formatCurrency(perDay)} per dag i {daysLeft} dagar
+                  </p>
+                ) : null}
+              </div>
+
+              {incomeNum > 0 && remaining < 0 ? (
+                <p className="text-sm font-medium text-expense">
+                  Du ligger över din inkomst denna månad. Se över dina största kategorier.
+                </p>
+              ) : null}
+              {incomeNum > 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Du gör av med {Math.round(((totalExpenses + savingsNum) / incomeNum) * 100)}% av
+                  din inkomst.
+                </p>
+              ) : null}
+            </CardContent>
+          </Card>
+        </>
+      )}
+    </>
+  );
+}
+
+function ExpenseRow({
+  expense,
+  isRecurring,
+  onSave,
+  onRemove,
+  onMakeRecurring,
+}: {
+  expense: Expense;
+  isRecurring: boolean;
+  onSave: (patch: Partial<Expense>) => void;
+  onRemove: () => void;
+  onMakeRecurring: () => void;
+}) {
+  const [name, setName] = useState(expense.name);
+  const [amount, setAmount] = useState(
+    Number(expense.amount) ? String(Number(expense.amount)) : "",
+  );
+
+  useEffect(() => {
+    setName(expense.name);
+    setAmount(Number(expense.amount) ? String(Number(expense.amount)) : "");
+  }, [expense.id, expense.name, expense.amount]);
+
+  return (
+    <div className="flex items-center gap-2">
+      <span
+        className="h-8 w-1.5 shrink-0 rounded-full"
+        style={{ backgroundColor: categoryOf(expense.category).color }}
+        aria-hidden
+      />
+      <Input
+        aria-label="Namn på utgift"
+        placeholder="Namn på utgift"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onBlur={() => name !== expense.name && onSave({ name })}
+        className="flex-1"
+      />
+      <Select value={expense.category} onValueChange={(v) => onSave({ category: v })}>
+        <SelectTrigger className="w-10 px-2" aria-label="Kategori">
+          <SelectValue placeholder="" />
+        </SelectTrigger>
+        <SelectContent>
+          {CATEGORIES.map((c) => (
+            <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Input
+        aria-label="Summa"
+        inputMode="decimal"
+        placeholder="kr"
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
+        onBlur={() =>
+          parseAmount(amount) !== Number(expense.amount) && onSave({ amount: parseAmount(amount) })
+        }
+        className="w-24 text-right"
+      />
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Spara som fast utgift"
+        disabled={isRecurring || !expense.name}
+        onClick={onMakeRecurring}
+        className={isRecurring ? "text-income" : "text-muted-foreground"}
+      >
+        <Repeat className="h-4 w-4" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Ta bort utgift"
+        onClick={onRemove}
+        className="text-muted-foreground hover:text-destructive"
+      >
+        <Trash2 className="h-4 w-4" />
+      </Button>
     </div>
   );
 }
