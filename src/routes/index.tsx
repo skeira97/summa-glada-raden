@@ -391,60 +391,66 @@ function ExpenseRow({
   }, [expense.id, expense.name, expense.amount]);
 
   return (
-    <div className="flex items-center gap-2">
-      <span
-        className="h-8 w-1.5 shrink-0 rounded-full"
-        style={{ backgroundColor: categoryOf(expense.category).color }}
-        aria-hidden
-      />
-      <Input
-        aria-label="Namn på utgift"
-        placeholder="Namn på utgift"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        onBlur={() => name !== expense.name && onSave({ name })}
-        className="flex-1"
-      />
-      <Select value={expense.category} onValueChange={(v) => onSave({ category: v })}>
-        <SelectTrigger className="w-10 px-2" aria-label="Kategori">
-          <SelectValue placeholder="" />
-        </SelectTrigger>
-        <SelectContent>
-          {CATEGORIES.map((c) => (
-            <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Input
-        aria-label="Summa"
-        inputMode="decimal"
-        placeholder="kr"
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-        onBlur={() =>
-          parseAmount(amount) !== Number(expense.amount) && onSave({ amount: parseAmount(amount) })
-        }
-        className="w-24 text-right"
-      />
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Spara som fast utgift"
-        disabled={isRecurring || !expense.name}
-        onClick={onMakeRecurring}
-        className={isRecurring ? "text-income" : "text-muted-foreground"}
-      >
-        <Repeat className="h-4 w-4" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Ta bort utgift"
-        onClick={onRemove}
-        className="text-muted-foreground hover:text-destructive"
-      >
-        <Trash2 className="h-4 w-4" />
-      </Button>
+    <div className="space-y-2 rounded-lg border p-2">
+      <div className="flex items-center gap-2">
+        <span
+          className="h-8 w-1.5 shrink-0 rounded-full"
+          style={{ backgroundColor: categoryOf(expense.category).color }}
+          aria-hidden
+        />
+        <Input
+          aria-label="Namn på utgift"
+          placeholder="Namn på utgift"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={() => name !== expense.name && onSave({ name })}
+          className="flex-1"
+        />
+        <Input
+          aria-label="Summa"
+          inputMode="decimal"
+          placeholder="kr"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          onBlur={() =>
+            parseAmount(amount) !== Number(expense.amount) &&
+            onSave({ amount: parseAmount(amount) })
+          }
+          className="w-24 text-right"
+        />
+      </div>
+      <div className="flex items-center gap-2 pl-3.5">
+        <Select value={expense.category} onValueChange={(v) => onSave({ category: v })}>
+          <SelectTrigger className="h-8 flex-1 text-xs sm:max-w-48" aria-label="Kategori">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {CATEGORIES.map((c) => (
+              <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Spara som fast utgift"
+          title="Spara som fast utgift"
+          disabled={isRecurring || !expense.name}
+          onClick={onMakeRecurring}
+          className={isRecurring ? "text-income" : "text-muted-foreground"}
+        >
+          <Repeat className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Ta bort utgift"
+          onClick={onRemove}
+          className="text-muted-foreground hover:text-destructive"
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </div>
     </div>
   );
 }
