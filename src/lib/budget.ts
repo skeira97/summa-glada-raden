@@ -19,8 +19,10 @@ export const CATEGORIES: { id: CategoryId; label: string; color: string }[] = [
   { id: "ovrigt", label: "Övrigt", color: "var(--chart-8)" },
 ];
 
-export function categoryOf(id: string) {
-  return CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[CATEGORIES.length - 1];
+const FALLBACK_CATEGORY = { id: "ovrigt" as CategoryId, label: "Övrigt", color: "var(--chart-8)" };
+
+export function categoryOf(id: string): { id: CategoryId; label: string; color: string } {
+  return CATEGORIES.find((c) => c.id === id) ?? FALLBACK_CATEGORY;
 }
 
 export function formatCurrency(value: number): string {
