@@ -3,7 +3,7 @@ import { Wallet, LogOut, Repeat, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
-export function AppHeader({ email }: { email?: string | null }) {
+export function AppHeader({ email }: { email?: string | null | undefined }) {
   const navigate = useNavigate();
 
   const signOut = async () => {
