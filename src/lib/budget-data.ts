@@ -31,6 +31,33 @@ async function requireUserId(): Promise<string> {
   return data.user.id;
 }
 
+/** Seed active recurring expenses into a month that has none yet. */
+async function seedRecurring(userId: string, monthId: string) {
+  const existing = await supabase
+    .from("expenses")
+    .select("id")
+    .eq("month_id", monthId)
+    .limit(1);
+  if (existing.error || existing.data?.length) return;
+
+  const recurring = await supabase
+    .from("recurring_expenses")
+    .select("name, amount, category")
+    .eq("active", true);
+  if (!recurring.data?.length) return;
+
+  await supabase.from("expenses").insert(
+    recurring.data.map((r, i) => ({
+      user_id: userId,
+      month_id: monthId,
+      name: r.name,
+      amount: r.amount,
+      category: r.category,
+      sort_order: i,
+    })),
+  );
+}
+
 /** Fetch the month row, creating it (and seeding recurring expenses) if missing. */
 export function useMonth(monthKey: string, enabled: boolean) {
   return useQuery({
@@ -44,7 +71,11 @@ export function useMonth(monthKey: string, enabled: boolean) {
         .eq("month", monthKey)
         .maybeSingle();
       if (existing.error) throw existing.error;
-      if (existing.data) return existing.data as BudgetMonth;
+      if (existing.data) {
+        await seedRecurring(userId, existing.data.id);
+        return existing.data as BudgetMonth;
+      }
+
 
       const created = await supabase
         .from("budget_months")
