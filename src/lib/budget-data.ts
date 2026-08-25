@@ -100,22 +100,8 @@ export function useMonth(monthKey: string, enabled: boolean) {
         created.data.income = prev.data.income;
       }
 
-      const recurring = await supabase
-        .from("recurring_expenses")
-        .select("name, amount, category")
-        .eq("active", true);
-      if (recurring.data?.length) {
-        await supabase.from("expenses").insert(
-          recurring.data.map((r, i) => ({
-            user_id: userId,
-            month_id: created.data.id,
-            name: r.name,
-            amount: r.amount,
-            category: r.category,
-            sort_order: i,
-          })),
-        );
-      }
+      await seedRecurring(userId, created.data.id);
+
       return created.data as BudgetMonth;
     },
   });
