@@ -76,8 +76,8 @@ function Landing() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-md space-y-6 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-income text-income-foreground">
-          <Wallet className="h-7 w-7" />
+        <div className="bg-sunset mx-auto flex h-16 w-16 items-center justify-center rounded-3xl text-primary-foreground shadow-soft">
+          <Wallet className="h-8 w-8" />
         </div>
         <div className="space-y-2">
           <h1 className="text-3xl font-bold tracking-tight">Utgiftskoll</h1>
@@ -192,11 +192,14 @@ function BudgetApp() {
         <p className="text-sm text-muted-foreground">Laddar månad…</p>
       ) : (
         <>
-          <Card className="border-income/20">
-            <CardHeader className="pb-4">
+          <Card className="border-income/25 shadow-soft">
+            <CardHeader className="pb-3">
               <CardTitle className="text-income">Inkomst netto</CardTitle>
             </CardHeader>
             <CardContent>
+              <p className="text-right text-4xl font-bold tracking-tight text-income">
+                {formatCurrency(incomeNum)}
+              </p>
               <Label htmlFor="income" className="sr-only">Inkomst netto</Label>
               <Input
                 id="income"
@@ -205,16 +208,13 @@ function BudgetApp() {
                 value={income}
                 onChange={(e) => setIncome(e.target.value)}
                 onBlur={() => updateMonth.mutate({ income: parseAmount(income) })}
-                className="text-right text-lg"
+                className="mt-3 h-12 text-right text-lg"
               />
-              <p className="mt-2 text-right text-2xl font-semibold text-income">
-                {formatCurrency(incomeNum)}
-              </p>
             </CardContent>
           </Card>
 
-          <Card className="border-expense/20">
-            <CardHeader className="pb-4">
+          <Card className="border-expense/25 shadow-soft">
+            <CardHeader className="pb-3">
               <CardTitle className="text-expense">Utgifter</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -239,15 +239,19 @@ function BudgetApp() {
                 <Label htmlFor="quick" className="text-xs text-muted-foreground">
                   Snabbinmatning — skriv t.ex. ”Mat 1200” och tryck Enter
                 </Label>
-                <div className="flex gap-2">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                   <Input
                     id="quick"
                     placeholder="Mat 1200"
                     value={quick}
                     onChange={(e) => setQuick(e.target.value)}
+                    className="h-12"
                   />
+                  <Button type="submit" size="icon" aria-label="Lägg till utgift" className="h-12 w-12">
+                    <Plus className="h-5 w-5" />
+                  </Button>
                   <Select value={quickCategory} onValueChange={setQuickCategory}>
-                    <SelectTrigger className="w-36">
+                    <SelectTrigger className="col-span-2 h-11" aria-label="Kategori för ny utgift">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -256,9 +260,6 @@ function BudgetApp() {
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button type="submit" size="icon" aria-label="Lägg till utgift">
-                    <Plus className="h-4 w-4" />
-                  </Button>
                 </div>
               </form>
             </CardContent>
@@ -304,7 +305,7 @@ function BudgetApp() {
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Totala utgifter</span>
-                <span className="font-semibold text-expense">{formatCurrency(totalExpenses)}</span>
+                <span className="text-2xl font-bold text-expense">{formatCurrency(totalExpenses)}</span>
               </div>
 
               {diffVsPrev !== null ? (
@@ -327,22 +328,22 @@ function BudgetApp() {
                   value={savings}
                   onChange={(e) => setSavings(e.target.value)}
                   onBlur={() => updateMonth.mutate({ savings: parseAmount(savings) })}
-                  className="ml-auto w-28 text-right sm:w-36"
+                  className="ml-auto h-11 w-28 text-right sm:w-36"
                 />
               </div>
 
               <div className="flex items-center justify-between border-t pt-4">
                 <span className="text-muted-foreground">Total summa</span>
-                <span className="font-semibold">{formatCurrency(totalExpenses + savingsNum)}</span>
+                <span className="text-lg font-semibold">{formatCurrency(totalExpenses + savingsNum)}</span>
               </div>
 
-              <div className="rounded-lg bg-remaining p-4 text-remaining-foreground">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">Att leva på</span>
-                  <span className="text-2xl font-bold">{formatCurrency(remaining)}</span>
-                </div>
+              <div className="bg-remaining-gradient rounded-2xl p-5 text-remaining-foreground shadow-soft">
+                <span className="text-sm font-medium uppercase tracking-wide opacity-90">
+                  Att leva på
+                </span>
+                <p className="mt-1 text-4xl font-bold tracking-tight">{formatCurrency(remaining)}</p>
                 {daysLeft > 0 ? (
-                  <p className="mt-1 text-sm opacity-90">
+                  <p className="mt-2 text-sm opacity-90">
                     ≈ {formatCurrency(perDay)} per dag i {daysLeft} dagar
                   </p>
                 ) : null}
@@ -391,10 +392,10 @@ function ExpenseRow({
   }, [expense.id, expense.name, expense.amount]);
 
   return (
-    <div className="space-y-2 rounded-lg border p-2">
-      <div className="flex items-center gap-2">
+    <div className="space-y-2 rounded-2xl border bg-card p-3">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
         <span
-          className="h-8 w-1.5 shrink-0 rounded-full"
+          className="h-9 w-2 shrink-0 rounded-full"
           style={{ backgroundColor: categoryOf(expense.category).color }}
           aria-hidden
         />
@@ -404,8 +405,10 @@ function ExpenseRow({
           value={name}
           onChange={(e) => setName(e.target.value)}
           onBlur={() => name !== expense.name && onSave({ name })}
-          className="flex-1"
+          className="h-11 font-medium"
         />
+      </div>
+      <div className="flex items-center gap-2">
         <Input
           aria-label="Summa"
           inputMode="decimal"
@@ -416,12 +419,10 @@ function ExpenseRow({
             parseAmount(amount) !== Number(expense.amount) &&
             onSave({ amount: parseAmount(amount) })
           }
-          className="w-24 text-right"
+          className="h-11 w-28 text-right text-base font-semibold"
         />
-      </div>
-      <div className="flex items-center gap-2 pl-3.5">
         <Select value={expense.category} onValueChange={(v) => onSave({ category: v })}>
-          <SelectTrigger className="h-8 flex-1 text-xs sm:max-w-48" aria-label="Kategori">
+          <SelectTrigger className="h-11 min-w-0 flex-1 text-xs sm:max-w-48" aria-label="Kategori">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -437,7 +438,7 @@ function ExpenseRow({
           title="Spara som fast utgift"
           disabled={isRecurring || !expense.name}
           onClick={onMakeRecurring}
-          className={isRecurring ? "text-income" : "text-muted-foreground"}
+          className={isRecurring ? "h-11 w-11 text-income" : "h-11 w-11 text-muted-foreground"}
         >
           <Repeat className="h-4 w-4" />
         </Button>
@@ -446,7 +447,7 @@ function ExpenseRow({
           size="icon"
           aria-label="Ta bort utgift"
           onClick={onRemove}
-          className="text-muted-foreground hover:text-destructive"
+          className="h-11 w-11 text-muted-foreground hover:text-destructive"
         >
           <Trash2 className="h-4 w-4" />
         </Button>
