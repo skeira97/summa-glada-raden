@@ -47,6 +47,3 @@ export function AppHeader({ email }: { email?: string | null | undefined }) {
     </header>
   );
 }
-    </header>
-  );
-}
