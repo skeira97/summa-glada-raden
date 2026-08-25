@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Wallet, LogOut, Repeat, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { supabase } from "@/integrations/supabase/client";
 
 export function AppHeader({ email }: { email?: string | null | undefined }) {
@@ -12,22 +13,20 @@ export function AppHeader({ email }: { email?: string | null | undefined }) {
   };
 
   return (
-    <header className="flex flex-wrap items-center gap-3">
-      <Link to="/" className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-income text-income-foreground">
+    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap">
+      <Link to="/" className="flex min-w-0 items-center gap-3">
+        <div className="bg-sunset flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-primary-foreground shadow-soft">
           <Wallet className="h-5 w-5" />
         </div>
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">Utgiftskoll</h1>
-          {email ? (
-            <p className="text-xs text-muted-foreground">{email}</p>
-          ) : (
-            <p className="text-xs text-muted-foreground">Håll koll på din ekonomi</p>
-          )}
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-bold tracking-tight text-foreground">Utgiftskoll</h1>
+          <p className="truncate text-xs text-muted-foreground">
+            {email ? email : "Håll koll på din ekonomi"}
+          </p>
         </div>
       </Link>
 
-      <nav className="ml-auto flex items-center gap-1">
+      <nav className="flex items-center gap-1 sm:ml-auto">
         <Button asChild variant="ghost" size="sm">
           <Link to="/fasta">
             <Repeat className="h-4 w-4" />
@@ -40,10 +39,14 @@ export function AppHeader({ email }: { email?: string | null | undefined }) {
             <span className="hidden sm:inline">Historik</span>
           </Link>
         </Button>
+        <ThemeToggle />
         <Button variant="ghost" size="sm" onClick={signOut} aria-label="Logga ut">
           <LogOut className="h-4 w-4" />
         </Button>
       </nav>
+    </header>
+  );
+}
     </header>
   );
 }
