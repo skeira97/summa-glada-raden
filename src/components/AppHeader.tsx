@@ -35,11 +35,18 @@ export function AppHeader({ email }: { email?: string | null | undefined }) {
           </Link>
         </Button>
         <Button asChild variant="ghost" size="sm">
+          <Link to="/utrakning">
+            <Calculator className="h-4 w-4" />
+            <span className="hidden sm:inline">Uträkning</span>
+          </Link>
+        </Button>
+        <Button asChild variant="ghost" size="sm">
           <Link to="/historik">
             <BarChart3 className="h-4 w-4" />
             <span className="hidden sm:inline">Historik</span>
           </Link>
         </Button>
+
         <ThemeToggle />
         <Button variant="ghost" size="sm" onClick={signOut} aria-label="Logga ut">
           <LogOut className="h-4 w-4" />
