@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as FastaRouteImport } from './routes/fasta'
 import { Route as HistorikRouteImport } from './routes/historik'
+import { Route as UtrakningRouteImport } from './routes/utrakning'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const HistorikRoute = HistorikRouteImport.update({
   path: '/historik',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UtrakningRoute = UtrakningRouteImport.update({
+  id: '/utrakning',
+  path: '/utrakning',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/fasta': typeof FastaRoute
   '/historik': typeof HistorikRoute
+  '/utrakning': typeof UtrakningRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/fasta': typeof FastaRoute
   '/historik': typeof HistorikRoute
+  '/utrakning': typeof UtrakningRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,14 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/fasta': typeof FastaRoute
   '/historik': typeof HistorikRoute
+  '/utrakning': typeof UtrakningRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/fasta' | '/historik'
+  fullPaths: '/' | '/auth' | '/fasta' | '/historik' | '/utrakning'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/fasta' | '/historik'
-  id: '__root__' | '/' | '/auth' | '/fasta' | '/historik'
+  to: '/' | '/auth' | '/fasta' | '/historik' | '/utrakning'
+  id: '__root__' | '/' | '/auth' | '/fasta' | '/historik' | '/utrakning'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +76,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   FastaRoute: typeof FastaRoute
   HistorikRoute: typeof HistorikRoute
+  UtrakningRoute: typeof UtrakningRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +109,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HistorikRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/utrakning': {
+      id: '/utrakning'
+      path: '/utrakning'
+      fullPath: '/utrakning'
+      preLoaderRoute: typeof UtrakningRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +124,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   FastaRoute: FastaRoute,
   HistorikRoute: HistorikRoute,
+  UtrakningRoute: UtrakningRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
