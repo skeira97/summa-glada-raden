@@ -64,7 +64,7 @@ function Index() {
 
   return (
     <div className="min-h-screen bg-background px-4 py-6 sm:py-10">
-      <div className="mx-auto max-w-xl space-y-6">
+      <div className="stagger mx-auto max-w-xl space-y-6">
         <AppHeader email={user.email} />
         <BudgetApp />
       </div>
@@ -75,8 +75,8 @@ function Index() {
 function Landing() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
-      <div className="w-full max-w-md space-y-6 text-center">
-        <div className="bg-sunset mx-auto flex h-16 w-16 items-center justify-center rounded-3xl text-primary-foreground shadow-soft">
+      <div className="stagger w-full max-w-md space-y-6 text-center">
+        <div className="bg-sunset animate-pop mx-auto flex h-16 w-16 items-center justify-center rounded-3xl text-primary-foreground shadow-soft">
           <Wallet className="h-8 w-8" />
         </div>
         <div className="space-y-2">
@@ -171,7 +171,7 @@ function BudgetApp() {
   return (
     <>
       {/* Månadsväljare */}
-      <div className="flex items-center justify-between rounded-xl border bg-card p-2">
+      <div className="card-motion flex items-center justify-between rounded-xl border bg-card p-2">
         <Button variant="ghost" size="icon" aria-label="Föregående månad" onClick={() => setMonth((m) => shiftMonth(m, -1))}>
           <ChevronLeft className="h-4 w-4" />
         </Button>
@@ -192,7 +192,7 @@ function BudgetApp() {
         <p className="text-sm text-muted-foreground">Laddar månad…</p>
       ) : (
         <>
-          <Card className="border-income/25 shadow-soft">
+          <Card className="card-motion animate-rise border-income/25 shadow-soft">
             <CardHeader className="pb-3">
               <CardTitle className="text-income">Inkomst netto</CardTitle>
             </CardHeader>
@@ -213,7 +213,7 @@ function BudgetApp() {
             </CardContent>
           </Card>
 
-          <Card className="border-expense/25 shadow-soft">
+          <Card className="card-motion animate-rise border-expense/25 shadow-soft">
             <CardHeader className="pb-3">
               <CardTitle className="text-expense">Utgifter</CardTitle>
             </CardHeader>
@@ -266,7 +266,7 @@ function BudgetApp() {
           </Card>
 
           {byCategory.length > 0 ? (
-            <Card>
+            <Card className="card-motion animate-rise">
               <CardHeader className="pb-4">
                 <CardTitle>Vart pengarna går</CardTitle>
               </CardHeader>
@@ -275,6 +275,7 @@ function BudgetApp() {
                   {byCategory.map((c) => (
                     <div
                       key={c.id}
+                      className="bar-grow"
                       style={{
                         width: `${(c.amount / totalExpenses) * 100}%`,
                         backgroundColor: c.color,
@@ -282,9 +283,9 @@ function BudgetApp() {
                     />
                   ))}
                 </div>
-                <ul className="space-y-1.5">
+                <ul className="stagger space-y-1.5">
                   {byCategory.map((c) => (
-                    <li key={c.id} className="flex items-center gap-2 text-sm">
+                    <li key={c.id} className="animate-rise flex items-center gap-2 text-sm">
                       <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c.color }} />
                       <span>{c.label}</span>
                       <span className="ml-auto font-medium">{formatCurrency(c.amount)}</span>
@@ -298,7 +299,7 @@ function BudgetApp() {
             </Card>
           ) : null}
 
-          <Card>
+          <Card className="card-motion animate-rise">
             <CardHeader className="pb-4">
               <CardTitle>Sammanfattning</CardTitle>
             </CardHeader>
@@ -337,7 +338,7 @@ function BudgetApp() {
                 <span className="text-lg font-semibold">{formatCurrency(totalExpenses + savingsNum)}</span>
               </div>
 
-              <div className="bg-remaining-gradient rounded-2xl p-5 text-remaining-foreground shadow-soft">
+              <div className="bg-remaining-gradient animate-pop rounded-2xl p-5 text-remaining-foreground shadow-soft">
                 <span className="text-sm font-medium uppercase tracking-wide opacity-90">
                   Att leva på
                 </span>
@@ -392,7 +393,7 @@ function ExpenseRow({
   }, [expense.id, expense.name, expense.amount]);
 
   return (
-    <div className="space-y-2 rounded-2xl border bg-card p-3">
+    <div className="card-motion animate-rise space-y-2 rounded-2xl border bg-card p-3">
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
         <span
           className="h-9 w-2 shrink-0 rounded-full"

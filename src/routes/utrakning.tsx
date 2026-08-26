@@ -82,7 +82,7 @@ function UtrakningPage() {
 
   return (
     <div className="min-h-screen bg-background px-4 py-6 sm:py-10">
-      <div className="mx-auto max-w-xl space-y-6">
+      <div className="stagger mx-auto max-w-xl space-y-6">
         <AppHeader email={user?.email} />
 
         <div>
@@ -95,7 +95,7 @@ function UtrakningPage() {
         <PersonTable side={a} total={totalA} onChange={setA} placeholder="t.ex. Mimmi" />
         <PersonTable side={b} total={totalB} onChange={setB} placeholder="t.ex. Alexander" />
 
-        <Card className="shadow-soft">
+        <Card className="card-motion animate-rise shadow-soft">
           <CardHeader>
             <CardTitle>Summering</CardTitle>
             <CardDescription>Så jämnas kostnaderna ut mellan er.</CardDescription>
@@ -112,7 +112,7 @@ function UtrakningPage() {
               </div>
             </div>
 
-            <div className="bg-remaining-gradient rounded-2xl p-4 text-primary-foreground shadow-soft">
+            <div className="bg-remaining-gradient animate-pop rounded-2xl p-4 text-primary-foreground shadow-soft">
               <p className="text-xs opacity-90">Resultat</p>
               <p className="text-lg font-semibold leading-snug">
                 {diff === 0
@@ -165,7 +165,7 @@ function PersonTable({
   };
 
   return (
-    <Card className="shadow-soft">
+    <Card className="card-motion animate-rise shadow-soft">
       <CardHeader className="pb-3">
         <Input
           value={side.person}
@@ -177,7 +177,7 @@ function PersonTable({
       </CardHeader>
       <CardContent className="space-y-2">
         {side.rows.map((row) => (
-          <div key={row.id} className="flex items-center gap-2">
+          <div key={row.id} className="animate-rise flex items-center gap-2">
             <Input
               value={row.name}
               onChange={(e) => setRow(row.id, { name: e.target.value })}
