@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Wallet, LogOut, Repeat, BarChart3 } from "lucide-react";
+import { Wallet, LogOut, Repeat, BarChart3, Calculator } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { supabase } from "@/integrations/supabase/client";
