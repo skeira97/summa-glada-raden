@@ -21,7 +21,17 @@ export const CATEGORIES: { id: CategoryId; label: string; color: string }[] = [
 
 const FALLBACK_CATEGORY = { id: "ovrigt" as CategoryId, label: "Övrigt", color: "var(--chart-8)" };
 
+/** Rows with this category count as extra income instead of an expense. */
+export const INCOME_CATEGORY = "inkomst";
+
+const INCOME_CATEGORY_META = {
+  id: "ovrigt" as CategoryId,
+  label: "Extra inkomst",
+  color: "var(--income)",
+};
+
 export function categoryOf(id: string): { id: CategoryId; label: string; color: string } {
+  if (id === INCOME_CATEGORY) return INCOME_CATEGORY_META;
   return CATEGORIES.find((c) => c.id === id) ?? FALLBACK_CATEGORY;
 }
 
