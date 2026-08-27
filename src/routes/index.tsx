@@ -531,3 +531,58 @@ function ExpenseRow({
     </div>
   );
 }
+
+function IncomeRow({
+  expense,
+  onSave,
+  onRemove,
+}: {
+  expense: Expense;
+  onSave: (patch: Partial<Expense>) => void;
+  onRemove: () => void;
+}) {
+  const [name, setName] = useState(expense.name);
+  const [amount, setAmount] = useState(
+    Number(expense.amount) ? String(Number(expense.amount)) : "",
+  );
+
+  useEffect(() => {
+    setName(expense.name);
+    setAmount(Number(expense.amount) ? String(Number(expense.amount)) : "");
+  }, [expense.id, expense.name, expense.amount]);
+
+  return (
+    <div className="card-motion animate-rise flex items-center gap-2 rounded-2xl border border-income/30 bg-card p-3">
+      <span className="h-9 w-2 shrink-0 rounded-full bg-income" aria-hidden />
+      <Input
+        aria-label="Namn på inkomst"
+        placeholder="t.ex. Swish från Alexander"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onBlur={() => name !== expense.name && onSave({ name })}
+        className="h-11 min-w-0 flex-1 font-medium"
+      />
+      <Input
+        aria-label="Summa"
+        inputMode="decimal"
+        placeholder="kr"
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
+        onBlur={() =>
+          parseAmount(amount) !== Number(expense.amount) &&
+          onSave({ amount: parseAmount(amount) })
+        }
+        className="h-11 w-24 text-right text-base font-semibold text-income"
+      />
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Ta bort inkomst"
+        onClick={onRemove}
+        className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive"
+      >
+        <Trash2 className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+}
