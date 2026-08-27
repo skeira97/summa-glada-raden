@@ -122,12 +122,26 @@ function BudgetApp() {
     setSavings(monthRow.savings ? String(Number(monthRow.savings)) : "");
   }, [monthRow?.id, monthRow?.income, monthRow?.savings]);
 
-  const totalExpenses = useMemo(
-    () => expenses.reduce((sum, e) => sum + Number(e.amount), 0),
+  const expenseRows = useMemo(
+    () => expenses.filter((e) => e.category !== INCOME_CATEGORY),
     [expenses],
   );
+  const incomeRows = useMemo(
+    () => expenses.filter((e) => e.category === INCOME_CATEGORY),
+    [expenses],
+  );
+
+  const totalExpenses = useMemo(
+    () => expenseRows.reduce((sum, e) => sum + Number(e.amount), 0),
+    [expenseRows],
+  );
+  const extraIncome = useMemo(
+    () => incomeRows.reduce((sum, e) => sum + Number(e.amount), 0),
+    [incomeRows],
+  );
   const savingsNum = parseAmount(savings);
-  const incomeNum = parseAmount(income);
+  const baseIncome = parseAmount(income);
+  const incomeNum = baseIncome + extraIncome;
   const remaining = incomeNum - totalExpenses - savingsNum;
 
   const daysLeft = daysLeftInMonth(month);
@@ -135,23 +149,26 @@ function BudgetApp() {
 
   const prevMonthRow = history.find((h) => h.month === shiftMonth(month, -1));
   const prevSpent = prevMonthRow
-    ? (prevMonthRow.expenses ?? []).reduce((s, e) => s + Number(e.amount), 0)
+    ? (prevMonthRow.expenses ?? [])
+        .filter((e) => e.category !== INCOME_CATEGORY)
+        .reduce((s, e) => s + Number(e.amount), 0)
     : null;
   const diffVsPrev = prevSpent === null ? null : totalExpenses - prevSpent;
 
   const byCategory = useMemo(() => {
     const map = new Map<string, number>();
-    for (const e of expenses) {
+    for (const e of expenseRows) {
       map.set(e.category, (map.get(e.category) ?? 0) + Number(e.amount));
     }
     return [...map.entries()]
       .map(([id, amount]) => ({ ...categoryOf(id), amount }))
       .filter((c) => c.amount > 0)
       .sort((a, b) => b.amount - a.amount);
-  }, [expenses]);
+  }, [expenseRows]);
 
   const [quick, setQuick] = useState("");
   const [quickCategory, setQuickCategory] = useState("ovrigt");
+  const [quickIncome, setQuickIncome] = useState("");
 
   const submitQuick = (e: React.FormEvent) => {
     e.preventDefault();
@@ -165,6 +182,20 @@ function BudgetApp() {
       sortOrder: expenses.length,
     });
     setQuick("");
+  };
+
+  const submitQuickIncome = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseQuickEntry(quickIncome);
+    const name = parsed?.name ?? quickIncome.trim();
+    if (!name) return;
+    addExpense.mutate({
+      name,
+      amount: parsed?.amount ?? 0,
+      category: INCOME_CATEGORY,
+      sortOrder: expenses.length,
+    });
+    setQuickIncome("");
   };
 
   const savedNames = new Set(recurring.map((r) => r.name.toLowerCase()));
