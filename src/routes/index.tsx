@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChevronLeft, ChevronRight, Plus, Trash2, Wallet, Repeat } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Trash2, Wallet, Repeat, TrendingUp } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -25,6 +25,7 @@ import {
 } from "@/lib/budget-data";
 import {
   CATEGORIES,
+  INCOME_CATEGORY,
   categoryOf,
   currentMonthKey,
   daysLeftInMonth,
