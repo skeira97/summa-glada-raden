@@ -31,7 +31,7 @@ function HistorikPage() {
 
   return (
     <div className="min-h-screen bg-background px-4 py-6 sm:py-10">
-      <div className="mx-auto max-w-xl space-y-6">
+      <div className="stagger mx-auto max-w-xl space-y-6">
         <AppHeader email={user?.email} />
         {user ? <History /> : null}
       </div>
