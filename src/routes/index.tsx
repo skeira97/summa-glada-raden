@@ -366,14 +366,21 @@ function BudgetApp() {
 
               <div className="flex items-center justify-between border-t pt-4">
                 <span className="text-muted-foreground">Total summa</span>
-                <span className="text-lg font-semibold">{formatCurrency(totalExpenses + savingsNum)}</span>
+                <AnimatedAmount
+                  value={totalExpenses + savingsNum}
+                  format={formatCurrency}
+                  className="tabular text-lg font-semibold"
+                />
               </div>
 
               <div className="bg-remaining-gradient animate-pop rounded-2xl p-5 text-remaining-foreground shadow-soft">
                 <span className="text-sm font-medium uppercase tracking-wide opacity-90">
                   Att leva på
                 </span>
-                <p className="mt-1 text-4xl font-bold tracking-tight">{formatCurrency(remaining)}</p>
+                <p className="tabular mt-1 text-4xl font-bold tracking-tight">
+                  <AnimatedAmount value={remaining} format={formatCurrency} />
+                </p>
+
                 {daysLeft > 0 ? (
                   <p className="mt-2 text-sm opacity-90">
                     ≈ {formatCurrency(perDay)} per dag i {daysLeft} dagar
