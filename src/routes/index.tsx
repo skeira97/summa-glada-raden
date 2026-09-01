@@ -13,7 +13,9 @@ import {
 } from "@/components/ui/select";
 import { ChevronLeft, ChevronRight, Plus, Trash2, Wallet, Repeat } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
+import { AnimatedAmount } from "@/components/AnimatedNumber";
 import { useAuth } from "@/hooks/useAuth";
+
 import {
   useBudgetMutations,
   useExpenses,
@@ -188,7 +190,7 @@ function BudgetApp() {
         <Button variant="ghost" size="icon" aria-label="Föregående månad" onClick={() => setMonth((m) => shiftMonth(m, -1))}>
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <div className="text-center">
+        <div key={month} className="animate-month text-center">
           <p className="font-semibold">{formatMonthLabel(month)}</p>
           {daysLeft > 0 ? (
             <p className="text-xs text-muted-foreground">{daysLeft} dagar kvar</p>
@@ -196,6 +198,7 @@ function BudgetApp() {
             <p className="text-xs text-muted-foreground">Avslutad månad</p>
           )}
         </div>
+
         <Button variant="ghost" size="icon" aria-label="Nästa månad" onClick={() => setMonth((m) => shiftMonth(m, 1))}>
           <ChevronRight className="h-4 w-4" />
         </Button>
@@ -210,9 +213,10 @@ function BudgetApp() {
               <CardTitle className="text-income">Inkomst netto</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-right text-4xl font-bold tracking-tight text-income">
-                {formatCurrency(incomeNum)}
+              <p className="tabular text-right text-4xl font-bold tracking-tight text-income">
+                <AnimatedAmount value={incomeNum} format={formatCurrency} />
               </p>
+
               <Label htmlFor="income" className="sr-only">Inkomst netto</Label>
               <Input
                 id="income"
@@ -320,7 +324,12 @@ function BudgetApp() {
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Totala utgifter</span>
-                <span className="text-2xl font-bold text-expense">{formatCurrency(totalExpenses)}</span>
+                <AnimatedAmount
+                  value={totalExpenses}
+                  format={formatCurrency}
+                  className="tabular text-2xl font-bold text-expense"
+                />
+
               </div>
 
               {moneyIn > 0 ? (
@@ -357,14 +366,21 @@ function BudgetApp() {
 
               <div className="flex items-center justify-between border-t pt-4">
                 <span className="text-muted-foreground">Total summa</span>
-                <span className="text-lg font-semibold">{formatCurrency(totalExpenses + savingsNum)}</span>
+                <AnimatedAmount
+                  value={totalExpenses + savingsNum}
+                  format={formatCurrency}
+                  className="tabular text-lg font-semibold"
+                />
               </div>
 
               <div className="bg-remaining-gradient animate-pop rounded-2xl p-5 text-remaining-foreground shadow-soft">
                 <span className="text-sm font-medium uppercase tracking-wide opacity-90">
                   Att leva på
                 </span>
-                <p className="mt-1 text-4xl font-bold tracking-tight">{formatCurrency(remaining)}</p>
+                <p className="tabular mt-1 text-4xl font-bold tracking-tight">
+                  <AnimatedAmount value={remaining} format={formatCurrency} />
+                </p>
+
                 {daysLeft > 0 ? (
                   <p className="mt-2 text-sm opacity-90">
                     ≈ {formatCurrency(perDay)} per dag i {daysLeft} dagar
