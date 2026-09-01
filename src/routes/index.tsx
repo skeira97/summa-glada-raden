@@ -324,7 +324,12 @@ function BudgetApp() {
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Totala utgifter</span>
-                <span className="text-2xl font-bold text-expense">{formatCurrency(totalExpenses)}</span>
+                <AnimatedAmount
+                  value={totalExpenses}
+                  format={formatCurrency}
+                  className="tabular text-2xl font-bold text-expense"
+                />
+
               </div>
 
               {moneyIn > 0 ? (
