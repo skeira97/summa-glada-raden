@@ -53,12 +53,30 @@ export function parseAmount(value: string | number | null | undefined): number {
 
 /** Try to split a quick-entry line like "Hyra 8500" into name + amount. */
 export function parseQuickEntry(input: string): { name: string; amount: number } | null {
-  const match = input.trim().match(/^(.*?)[\s:]+(-?[\d\s.,]+)\s*(kr)?$/i);
+  const match = input.trim().match(/^(.*?)[\s:]*([+-]?[\d\s.,]+)\s*(kr)?$/i);
   if (!match || !match[1]?.trim()) return null;
-  const amount = parseAmount(match[2] ?? "");
+  const raw = (match[2] ?? "").trim();
+  const amount = parseSignedAmount(raw);
   if (!amount) return null;
-  return { name: match[1].trim(), amount };
+  return { name: match[1].trim().replace(/[\s:+-]+$/, "").trim() || match[1].trim(), amount };
 }
+
+/**
+ * Belopp lagras med utgiftstecken: positivt = utgift, negativt = pengar in.
+ * Användaren skriver "+1200" för pengar in och "400"/"-400" för en utgift.
+ */
+export function parseSignedAmount(text: string): number {
+  const value = Math.abs(parseAmount(text));
+  return text.trim().startsWith("+") ? -value : value;
+}
+
+/** Visar lagrat belopp som användaren skrev det: utgift "400", inkomst "+1200". */
+export function formatSignedAmount(stored: number): string {
+  const n = Number(stored);
+  if (!n) return "";
+  return n < 0 ? `+${Math.abs(n)}` : String(n);
+}
+
 
 /** First day of a month as an ISO date string (YYYY-MM-01). */
 export function monthKey(date: Date): string {
