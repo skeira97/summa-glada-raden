@@ -434,16 +434,21 @@ function ExpenseRow({
       <div className="flex items-center gap-2">
         <Input
           aria-label="Summa"
-          inputMode="decimal"
+          inputMode="text"
           placeholder="kr"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           onBlur={() =>
-            parseAmount(amount) !== Number(expense.amount) &&
-            onSave({ amount: parseAmount(amount) })
+            parseSignedAmount(amount) !== Number(expense.amount) &&
+            onSave({ amount: parseSignedAmount(amount) })
           }
-          className="h-11 w-28 text-right text-base font-semibold"
+          className={
+            isIncome
+              ? "h-11 w-28 text-right text-base font-semibold text-income"
+              : "h-11 w-28 text-right text-base font-semibold"
+          }
         />
+
         <Select value={expense.category} onValueChange={(v) => onSave({ category: v })}>
           <SelectTrigger className="h-11 min-w-0 flex-1 text-xs sm:max-w-48" aria-label="Kategori">
             <SelectValue />
