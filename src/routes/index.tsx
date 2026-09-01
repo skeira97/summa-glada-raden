@@ -321,6 +321,14 @@ function BudgetApp() {
                 <span className="text-2xl font-bold text-expense">{formatCurrency(totalExpenses)}</span>
               </div>
 
+              {moneyIn > 0 ? (
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Varav pengar in</span>
+                  <span className="font-semibold text-income">+{formatCurrency(moneyIn)}</span>
+                </div>
+              ) : null}
+
+
               {diffVsPrev !== null ? (
                 <p className="text-xs text-muted-foreground">
                   {diffVsPrev === 0
