@@ -190,7 +190,7 @@ function BudgetApp() {
         <Button variant="ghost" size="icon" aria-label="Föregående månad" onClick={() => setMonth((m) => shiftMonth(m, -1))}>
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <div className="text-center">
+        <div key={month} className="animate-month text-center">
           <p className="font-semibold">{formatMonthLabel(month)}</p>
           {daysLeft > 0 ? (
             <p className="text-xs text-muted-foreground">{daysLeft} dagar kvar</p>
@@ -198,6 +198,7 @@ function BudgetApp() {
             <p className="text-xs text-muted-foreground">Avslutad månad</p>
           )}
         </div>
+
         <Button variant="ghost" size="icon" aria-label="Nästa månad" onClick={() => setMonth((m) => shiftMonth(m, 1))}>
           <ChevronRight className="h-4 w-4" />
         </Button>
