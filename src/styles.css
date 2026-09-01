@@ -326,6 +326,9 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     overscroll-behavior-y: none;
     /* Plats för iPhone-notch och hemknappsindikator i native-appen */
     padding-top: env(safe-area-inset-top);
@@ -337,6 +340,23 @@
   h3,
   .font-display {
     font-family: var(--font-display);
+  }
+
+  /* Inga oavsiktliga zoom-hopp när man fokuserar fält på iOS */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
+
+  /* Snabbare tap-respons, inget 300 ms-dröjsmål */
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role="button"] {
+    touch-action: manipulation;
   }
 
   /* Alla interaktiva ytor får en mjuk övergång */
@@ -359,6 +379,7 @@
   [role="button"]:not([aria-disabled="true"]):active {
     transform: scale(0.97);
   }
+
 
   @media (prefers-reduced-motion: reduce) {
     *,
