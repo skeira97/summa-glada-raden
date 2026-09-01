@@ -13,7 +13,9 @@ import {
 } from "@/components/ui/select";
 import { ChevronLeft, ChevronRight, Plus, Trash2, Wallet, Repeat } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
+import { AnimatedAmount } from "@/components/AnimatedNumber";
 import { useAuth } from "@/hooks/useAuth";
+
 import {
   useBudgetMutations,
   useExpenses,
