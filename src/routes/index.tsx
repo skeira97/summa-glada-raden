@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChevronLeft, ChevronRight, Plus, Trash2, Wallet, Repeat, TrendingUp } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Trash2, Wallet, Repeat } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -32,6 +32,8 @@ import {
   formatCurrency,
   formatMonthLabel,
   parseAmount,
+  parseSignedAmount,
+  formatSignedAmount,
   parseQuickEntry,
   shiftMonth,
 } from "@/lib/budget";
@@ -122,26 +124,20 @@ function BudgetApp() {
     setSavings(monthRow.savings ? String(Number(monthRow.savings)) : "");
   }, [monthRow?.id, monthRow?.income, monthRow?.savings]);
 
-  const expenseRows = useMemo(
-    () => expenses.filter((e) => e.category !== INCOME_CATEGORY),
-    [expenses],
-  );
-  const incomeRows = useMemo(
-    () => expenses.filter((e) => e.category === INCOME_CATEGORY),
-    [expenses],
-  );
+  /** Positivt = utgift, negativt = pengar in. Äldre "inkomst"-rader räknas som pengar in. */
+  const amountOf = (e: { amount: number; category: string }) =>
+    e.category === INCOME_CATEGORY ? -Math.abs(Number(e.amount)) : Number(e.amount);
 
   const totalExpenses = useMemo(
-    () => expenseRows.reduce((sum, e) => sum + Number(e.amount), 0),
-    [expenseRows],
+    () => expenses.reduce((sum, e) => sum + amountOf(e), 0),
+    [expenses],
   );
-  const extraIncome = useMemo(
-    () => incomeRows.reduce((sum, e) => sum + Number(e.amount), 0),
-    [incomeRows],
+  const moneyIn = useMemo(
+    () => expenses.reduce((sum, e) => sum + Math.max(0, -amountOf(e)), 0),
+    [expenses],
   );
   const savingsNum = parseAmount(savings);
-  const baseIncome = parseAmount(income);
-  const incomeNum = baseIncome + extraIncome;
+  const incomeNum = parseAmount(income);
   const remaining = incomeNum - totalExpenses - savingsNum;
 
   const daysLeft = daysLeftInMonth(month);
@@ -149,26 +145,23 @@ function BudgetApp() {
 
   const prevMonthRow = history.find((h) => h.month === shiftMonth(month, -1));
   const prevSpent = prevMonthRow
-    ? (prevMonthRow.expenses ?? [])
-        .filter((e) => e.category !== INCOME_CATEGORY)
-        .reduce((s, e) => s + Number(e.amount), 0)
+    ? (prevMonthRow.expenses ?? []).reduce((s, e) => s + amountOf(e), 0)
     : null;
   const diffVsPrev = prevSpent === null ? null : totalExpenses - prevSpent;
 
   const byCategory = useMemo(() => {
     const map = new Map<string, number>();
-    for (const e of expenseRows) {
-      map.set(e.category, (map.get(e.category) ?? 0) + Number(e.amount));
+    for (const e of expenses) {
+      map.set(e.category, (map.get(e.category) ?? 0) + amountOf(e));
     }
     return [...map.entries()]
       .map(([id, amount]) => ({ ...categoryOf(id), amount }))
       .filter((c) => c.amount > 0)
       .sort((a, b) => b.amount - a.amount);
-  }, [expenseRows]);
+  }, [expenses]);
 
   const [quick, setQuick] = useState("");
   const [quickCategory, setQuickCategory] = useState("ovrigt");
-  const [quickIncome, setQuickIncome] = useState("");
 
   const submitQuick = (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,19 +177,7 @@ function BudgetApp() {
     setQuick("");
   };
 
-  const submitQuickIncome = (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsed = parseQuickEntry(quickIncome);
-    const name = parsed?.name ?? quickIncome.trim();
-    if (!name) return;
-    addExpense.mutate({
-      name,
-      amount: parsed?.amount ?? 0,
-      category: INCOME_CATEGORY,
-      sortOrder: expenses.length,
-    });
-    setQuickIncome("");
-  };
+
 
   const savedNames = new Set(recurring.map((r) => r.name.toLowerCase()));
 
@@ -232,11 +213,6 @@ function BudgetApp() {
               <p className="text-right text-4xl font-bold tracking-tight text-income">
                 {formatCurrency(incomeNum)}
               </p>
-              {extraIncome !== 0 ? (
-                <p className="text-right text-xs text-muted-foreground">
-                  {formatCurrency(baseIncome)} lön + {formatCurrency(extraIncome)} extra
-                </p>
-              ) : null}
               <Label htmlFor="income" className="sr-only">Inkomst netto</Label>
               <Input
                 id="income"
@@ -250,50 +226,12 @@ function BudgetApp() {
             </CardContent>
           </Card>
 
-          <Card className="card-motion animate-rise border-income/25 shadow-soft">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-income">
-                <TrendingUp className="h-5 w-5" />
-                Extra inkomster
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {incomeRows.map((row) => (
-                <IncomeRow
-                  key={row.id}
-                  expense={row}
-                  onSave={(patch) => updateExpense.mutate({ id: row.id, patch })}
-                  onRemove={() => removeExpense.mutate(row.id)}
-                />
-              ))}
-
-              <form onSubmit={submitQuickIncome} className="space-y-2 border-t pt-3">
-                <Label htmlFor="quick-income" className="text-xs text-muted-foreground">
-                  Fick du in pengar? Skriv t.ex. ”Swish 300” och tryck Enter
-                </Label>
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                  <Input
-                    id="quick-income"
-                    placeholder="Swish 300"
-                    value={quickIncome}
-                    onChange={(e) => setQuickIncome(e.target.value)}
-                    className="h-12"
-                  />
-                  <Button type="submit" size="icon" aria-label="Lägg till inkomst" className="h-12 w-12">
-                    <Plus className="h-5 w-5" />
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-
           <Card className="card-motion animate-rise border-expense/25 shadow-soft">
             <CardHeader className="pb-3">
               <CardTitle className="text-expense">Utgifter</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {expenseRows.map((expense) => (
-
+              {expenses.map((expense) => (
                 <ExpenseRow
                   key={expense.id}
                   expense={expense}
@@ -312,8 +250,9 @@ function BudgetApp() {
 
               <form onSubmit={submitQuick} className="space-y-2 border-t pt-3">
                 <Label htmlFor="quick" className="text-xs text-muted-foreground">
-                  Snabbinmatning — skriv t.ex. ”Mat 1200” och tryck Enter
+                  Skriv ”Mat 1200” för utgift eller ”Swish +1200” för pengar in
                 </Label>
+
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                   <Input
                     id="quick"
@@ -383,6 +322,14 @@ function BudgetApp() {
                 <span className="text-muted-foreground">Totala utgifter</span>
                 <span className="text-2xl font-bold text-expense">{formatCurrency(totalExpenses)}</span>
               </div>
+
+              {moneyIn > 0 ? (
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Varav pengar in</span>
+                  <span className="font-semibold text-income">+{formatCurrency(moneyIn)}</span>
+                </div>
+              ) : null}
+
 
               {diffVsPrev !== null ? (
                 <p className="text-xs text-muted-foreground">
@@ -458,13 +405,12 @@ function ExpenseRow({
   onMakeRecurring: () => void;
 }) {
   const [name, setName] = useState(expense.name);
-  const [amount, setAmount] = useState(
-    Number(expense.amount) ? String(Number(expense.amount)) : "",
-  );
+  const [amount, setAmount] = useState(formatSignedAmount(Number(expense.amount)));
+  const isIncome = Number(expense.amount) < 0;
 
   useEffect(() => {
     setName(expense.name);
-    setAmount(Number(expense.amount) ? String(Number(expense.amount)) : "");
+    setAmount(formatSignedAmount(Number(expense.amount)));
   }, [expense.id, expense.name, expense.amount]);
 
   return (
@@ -472,7 +418,9 @@ function ExpenseRow({
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
         <span
           className="h-9 w-2 shrink-0 rounded-full"
-          style={{ backgroundColor: categoryOf(expense.category).color }}
+          style={{
+            backgroundColor: isIncome ? "var(--income)" : categoryOf(expense.category).color,
+          }}
           aria-hidden
         />
         <Input
@@ -481,22 +429,28 @@ function ExpenseRow({
           value={name}
           onChange={(e) => setName(e.target.value)}
           onBlur={() => name !== expense.name && onSave({ name })}
+
           className="h-11 font-medium"
         />
       </div>
       <div className="flex items-center gap-2">
         <Input
           aria-label="Summa"
-          inputMode="decimal"
+          inputMode="text"
           placeholder="kr"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           onBlur={() =>
-            parseAmount(amount) !== Number(expense.amount) &&
-            onSave({ amount: parseAmount(amount) })
+            parseSignedAmount(amount) !== Number(expense.amount) &&
+            onSave({ amount: parseSignedAmount(amount) })
           }
-          className="h-11 w-28 text-right text-base font-semibold"
+          className={
+            isIncome
+              ? "h-11 w-28 text-right text-base font-semibold text-income"
+              : "h-11 w-28 text-right text-base font-semibold"
+          }
         />
+
         <Select value={expense.category} onValueChange={(v) => onSave({ category: v })}>
           <SelectTrigger className="h-11 min-w-0 flex-1 text-xs sm:max-w-48" aria-label="Kategori">
             <SelectValue />
@@ -528,61 +482,6 @@ function ExpenseRow({
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
-    </div>
-  );
-}
-
-function IncomeRow({
-  expense,
-  onSave,
-  onRemove,
-}: {
-  expense: Expense;
-  onSave: (patch: Partial<Expense>) => void;
-  onRemove: () => void;
-}) {
-  const [name, setName] = useState(expense.name);
-  const [amount, setAmount] = useState(
-    Number(expense.amount) ? String(Number(expense.amount)) : "",
-  );
-
-  useEffect(() => {
-    setName(expense.name);
-    setAmount(Number(expense.amount) ? String(Number(expense.amount)) : "");
-  }, [expense.id, expense.name, expense.amount]);
-
-  return (
-    <div className="card-motion animate-rise flex items-center gap-2 rounded-2xl border border-income/30 bg-card p-3">
-      <span className="h-9 w-2 shrink-0 rounded-full bg-income" aria-hidden />
-      <Input
-        aria-label="Namn på inkomst"
-        placeholder="t.ex. Swish från Alexander"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        onBlur={() => name !== expense.name && onSave({ name })}
-        className="h-11 min-w-0 flex-1 font-medium"
-      />
-      <Input
-        aria-label="Summa"
-        inputMode="decimal"
-        placeholder="kr"
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-        onBlur={() =>
-          parseAmount(amount) !== Number(expense.amount) &&
-          onSave({ amount: parseAmount(amount) })
-        }
-        className="h-11 w-24 text-right text-base font-semibold text-income"
-      />
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Ta bort inkomst"
-        onClick={onRemove}
-        className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive"
-      >
-        <Trash2 className="h-4 w-4" />
-      </Button>
     </div>
   );
 }
