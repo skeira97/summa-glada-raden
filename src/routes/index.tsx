@@ -213,9 +213,10 @@ function BudgetApp() {
               <CardTitle className="text-income">Inkomst netto</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-right text-4xl font-bold tracking-tight text-income">
-                {formatCurrency(incomeNum)}
+              <p className="tabular text-right text-4xl font-bold tracking-tight text-income">
+                <AnimatedAmount value={incomeNum} format={formatCurrency} />
               </p>
+
               <Label htmlFor="income" className="sr-only">Inkomst netto</Label>
               <Input
                 id="income"
