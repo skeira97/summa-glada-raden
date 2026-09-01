@@ -211,11 +211,6 @@ function BudgetApp() {
               <p className="text-right text-4xl font-bold tracking-tight text-income">
                 {formatCurrency(incomeNum)}
               </p>
-              {extraIncome !== 0 ? (
-                <p className="text-right text-xs text-muted-foreground">
-                  {formatCurrency(baseIncome)} lön + {formatCurrency(extraIncome)} extra
-                </p>
-              ) : null}
               <Label htmlFor="income" className="sr-only">Inkomst netto</Label>
               <Input
                 id="income"
@@ -229,50 +224,12 @@ function BudgetApp() {
             </CardContent>
           </Card>
 
-          <Card className="card-motion animate-rise border-income/25 shadow-soft">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-income">
-                <TrendingUp className="h-5 w-5" />
-                Extra inkomster
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {incomeRows.map((row) => (
-                <IncomeRow
-                  key={row.id}
-                  expense={row}
-                  onSave={(patch) => updateExpense.mutate({ id: row.id, patch })}
-                  onRemove={() => removeExpense.mutate(row.id)}
-                />
-              ))}
-
-              <form onSubmit={submitQuickIncome} className="space-y-2 border-t pt-3">
-                <Label htmlFor="quick-income" className="text-xs text-muted-foreground">
-                  Fick du in pengar? Skriv t.ex. ”Swish 300” och tryck Enter
-                </Label>
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                  <Input
-                    id="quick-income"
-                    placeholder="Swish 300"
-                    value={quickIncome}
-                    onChange={(e) => setQuickIncome(e.target.value)}
-                    className="h-12"
-                  />
-                  <Button type="submit" size="icon" aria-label="Lägg till inkomst" className="h-12 w-12">
-                    <Plus className="h-5 w-5" />
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-
           <Card className="card-motion animate-rise border-expense/25 shadow-soft">
             <CardHeader className="pb-3">
               <CardTitle className="text-expense">Utgifter</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {expenseRows.map((expense) => (
-
+              {expenses.map((expense) => (
                 <ExpenseRow
                   key={expense.id}
                   expense={expense}
@@ -291,8 +248,9 @@ function BudgetApp() {
 
               <form onSubmit={submitQuick} className="space-y-2 border-t pt-3">
                 <Label htmlFor="quick" className="text-xs text-muted-foreground">
-                  Snabbinmatning — skriv t.ex. ”Mat 1200” och tryck Enter
+                  Skriv ”Mat 1200” för utgift eller ”Swish +1200” för pengar in
                 </Label>
+
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                   <Input
                     id="quick"
