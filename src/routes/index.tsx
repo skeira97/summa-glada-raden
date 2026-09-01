@@ -403,13 +403,12 @@ function ExpenseRow({
   onMakeRecurring: () => void;
 }) {
   const [name, setName] = useState(expense.name);
-  const [amount, setAmount] = useState(
-    Number(expense.amount) ? String(Number(expense.amount)) : "",
-  );
+  const [amount, setAmount] = useState(formatSignedAmount(Number(expense.amount)));
+  const isIncome = Number(expense.amount) < 0;
 
   useEffect(() => {
     setName(expense.name);
-    setAmount(Number(expense.amount) ? String(Number(expense.amount)) : "");
+    setAmount(formatSignedAmount(Number(expense.amount)));
   }, [expense.id, expense.name, expense.amount]);
 
   return (
@@ -417,7 +416,9 @@ function ExpenseRow({
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
         <span
           className="h-9 w-2 shrink-0 rounded-full"
-          style={{ backgroundColor: categoryOf(expense.category).color }}
+          style={{
+            backgroundColor: isIncome ? "var(--income)" : categoryOf(expense.category).color,
+          }}
           aria-hidden
         />
         <Input
@@ -426,6 +427,7 @@ function ExpenseRow({
           value={name}
           onChange={(e) => setName(e.target.value)}
           onBlur={() => name !== expense.name && onSave({ name })}
+
           className="h-11 font-medium"
         />
       </div>
