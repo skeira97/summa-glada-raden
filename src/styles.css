@@ -326,6 +326,8 @@
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    /* Tröghetsscroll i iOS-webbvyn */
+    -webkit-overflow-scrolling: touch;
   }
 
   body {
@@ -337,6 +339,8 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     overscroll-behavior-y: none;
+    /* Undvik text-omflöde vid subpixelrörelse */
+    text-size-adjust: 100%;
     /* Plats för iPhone-notch och hemknappsindikator i native-appen */
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
