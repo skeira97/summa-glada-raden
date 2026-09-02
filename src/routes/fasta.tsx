@@ -70,7 +70,7 @@ function RecurringManager() {
     .reduce((sum, i) => sum + Number(i.amount), 0);
 
   return (
-    <Card>
+    <Card className="card-motion animate-rise shadow-soft">
       <CardHeader>
         <CardTitle>Fasta utgifter</CardTitle>
         <CardDescription>
