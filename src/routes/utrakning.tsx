@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Trash2, ArrowRight } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
+import { AnimatedAmount } from "@/components/AnimatedNumber";
 import { useAuth } from "@/hooks/useAuth";
 import { formatCurrency, parseAmount } from "@/lib/budget";
 
@@ -104,11 +105,11 @@ function UtrakningPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl border p-3">
                 <p className="truncate text-xs text-muted-foreground">{nameA}</p>
-                <p className="text-xl font-bold">{formatCurrency(totalA)}</p>
+                <AnimatedAmount className="block text-xl font-bold tabular" value={totalA} format={formatCurrency} />
               </div>
               <div className="rounded-xl border p-3">
                 <p className="truncate text-xs text-muted-foreground">{nameB}</p>
-                <p className="text-xl font-bold">{formatCurrency(totalB)}</p>
+                <AnimatedAmount className="block text-xl font-bold tabular" value={totalB} format={formatCurrency} />
               </div>
             </div>
 

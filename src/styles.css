@@ -310,6 +310,13 @@
   animation: month-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Mjuk, "fjädrande" höjdändring när listor växer/krymper */
+@utility smooth-height {
+  transition: height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+
+
 
 @layer base {
   * {
@@ -319,6 +326,8 @@
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    /* Tröghetsscroll i iOS-webbvyn */
+    -webkit-overflow-scrolling: touch;
   }
 
   body {
@@ -330,6 +339,8 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     overscroll-behavior-y: none;
+    /* Undvik text-omflöde vid subpixelrörelse */
+    text-size-adjust: 100%;
     /* Plats för iPhone-notch och hemknappsindikator i native-appen */
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);

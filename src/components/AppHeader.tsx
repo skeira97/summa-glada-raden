@@ -15,8 +15,8 @@ export function AppHeader({ email }: { email?: string | null | undefined }) {
 
   return (
     <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap">
-      <Link to="/" className="flex min-w-0 items-center gap-3">
-        <div className="bg-sunset flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-primary-foreground shadow-soft">
+      <Link to="/" className="press flex min-w-0 items-center gap-3">
+        <div className="bg-sunset animate-pop flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-primary-foreground shadow-soft">
           <Wallet className="h-5 w-5" />
         </div>
         <div className="min-w-0">
@@ -27,7 +27,7 @@ export function AppHeader({ email }: { email?: string | null | undefined }) {
         </div>
       </Link>
 
-      <nav className="flex items-center gap-1 sm:ml-auto">
+      <nav className="flex items-center gap-1 sm:ml-auto [&_a]:press [&_button]:press">
         <Button asChild variant="ghost" size="sm">
           <Link to="/fasta">
             <Repeat className="h-4 w-4" />
