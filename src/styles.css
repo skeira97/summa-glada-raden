@@ -310,6 +310,13 @@
   animation: month-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Mjuk, "fjädrande" höjdändring när listor växer/krymper */
+@utility smooth-height {
+  transition: height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+
+
 
 @layer base {
   * {
