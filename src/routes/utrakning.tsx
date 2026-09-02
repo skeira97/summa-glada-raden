@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Trash2, ArrowRight } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
+import { AnimatedAmount } from "@/components/AnimatedNumber";
 import { useAuth } from "@/hooks/useAuth";
 import { formatCurrency, parseAmount } from "@/lib/budget";
 
