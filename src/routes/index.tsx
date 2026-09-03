@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { cn } from "@/lib/utils";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -449,7 +450,7 @@ function ExpenseRow({
           className="h-11 font-medium"
         />
       </div>
-      <div className="flex items-center gap-2">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
         <Input
           aria-label="Summa"
           inputMode="text"
@@ -460,15 +461,17 @@ function ExpenseRow({
             parseSignedAmount(amount) !== Number(expense.amount) &&
             onSave({ amount: parseSignedAmount(amount) })
           }
-          className={
-            isIncome
-              ? "h-11 w-28 text-right text-base font-semibold text-income"
-              : "h-11 w-28 text-right text-base font-semibold"
-          }
+          className={cn(
+            "h-11 min-w-[3.5rem] max-w-[6rem] field-sizing-content text-right text-base font-semibold",
+            isIncome && "text-income",
+          )}
         />
 
         <Select value={expense.category} onValueChange={(v) => onSave({ category: v })}>
-          <SelectTrigger className="h-11 min-w-0 flex-1 text-xs sm:max-w-48" aria-label="Kategori">
+          <SelectTrigger
+            className="h-11 w-full min-w-0 text-xs sm:text-sm [&>span]:line-clamp-none [&>span]:truncate"
+            aria-label="Kategori"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -477,26 +480,32 @@ function ExpenseRow({
             ))}
           </SelectContent>
         </Select>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Spara som fast utgift"
-          title="Spara som fast utgift"
-          disabled={isRecurring || !expense.name}
-          onClick={onMakeRecurring}
-          className={isRecurring ? "h-11 w-11 text-income" : "h-11 w-11 text-muted-foreground"}
-        >
-          <Repeat className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Ta bort utgift"
-          onClick={onRemove}
-          className="h-11 w-11 text-muted-foreground hover:text-destructive"
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
+
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Spara som fast utgift"
+            title="Spara som fast utgift"
+            disabled={isRecurring || !expense.name}
+            onClick={onMakeRecurring}
+            className={cn(
+              "h-10 w-10 shrink-0 sm:h-11 sm:w-11",
+              isRecurring ? "text-income" : "text-muted-foreground",
+            )}
+          >
+            <Repeat className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Ta bort utgift"
+            onClick={onRemove}
+            className="h-10 w-10 shrink-0 text-muted-foreground hover:text-destructive sm:h-11 sm:w-11"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
     </div>
   );
