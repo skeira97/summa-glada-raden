@@ -28,7 +28,8 @@ import {
 } from "@/lib/budget-data";
 import {
   CATEGORIES,
-  INCOME_CATEGORY,
+  amountOf,
+
   categoryOf,
   currentMonthKey,
   daysLeftInMonth,
@@ -121,15 +122,14 @@ function BudgetApp() {
   const [income, setIncome] = useState("");
   const [savings, setSavings] = useState("");
 
+  // Synka fälten bara när man byter månad — annars kan en refetch skriva över
+  // det man håller på att skriva in.
   useEffect(() => {
     if (!monthRow) return;
     setIncome(monthRow.income ? String(Number(monthRow.income)) : "");
     setSavings(monthRow.savings ? String(Number(monthRow.savings)) : "");
-  }, [monthRow?.id, monthRow?.income, monthRow?.savings]);
-
-  /** Positivt = utgift, negativt = pengar in. Äldre "inkomst"-rader räknas som pengar in. */
-  const amountOf = (e: { amount: number; category: string }) =>
-    e.category === INCOME_CATEGORY ? -Math.abs(Number(e.amount)) : Number(e.amount);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [monthRow?.id]);
 
   const totalExpenses = useMemo(
     () => expenses.reduce((sum, e) => sum + amountOf(e), 0),
@@ -162,6 +162,14 @@ function BudgetApp() {
       .filter((c) => c.amount > 0)
       .sort((a, b) => b.amount - a.amount);
   }, [expenses]);
+
+  // Nämnare för stapeln: summan av de positiva kategorierna. totalExpenses kan
+  // vara 0 eller negativt när pengar in överstiger utgifterna.
+  const categoryTotal = useMemo(
+    () => byCategory.reduce((s, c) => s + c.amount, 0) || 1,
+    [byCategory],
+  );
+
 
   const [quick, setQuick] = useState("");
   const [quickCategory, setQuickCategory] = useState("ovrigt");
@@ -296,7 +304,7 @@ function BudgetApp() {
                       key={c.id}
                       className="bar-grow"
                       style={{
-                        width: `${(c.amount / totalExpenses) * 100}%`,
+                        width: `${(c.amount / categoryTotal) * 100}%`,
                         backgroundColor: c.color,
                       }}
                     />
@@ -309,7 +317,7 @@ function BudgetApp() {
                       <span>{c.label}</span>
                       <span className="ml-auto font-medium">{formatCurrency(c.amount)}</span>
                       <span className="w-12 text-right text-xs text-muted-foreground">
-                        {Math.round((c.amount / totalExpenses) * 100)}%
+                        {Math.round((c.amount / categoryTotal) * 100)}%
                       </span>
                     </li>
                   ))}
