@@ -168,11 +168,17 @@ export function useMonthHistory() {
 
 export function useBudgetMutations(monthKey: string, monthId: string | undefined) {
   const qc = useQueryClient();
-  const invalidate = () => {
+  // Utgiftsändringar rör inte budget_months-raden, så "month" invalideras bara
+  // av updateMonth — annars skrivs inkomst-/sparfälten över av en refetch mitt i skrivandet.
+  const invalidateExpenses = () => {
     void qc.invalidateQueries({ queryKey: ["expenses", monthId] });
+    void qc.invalidateQueries({ queryKey: ["month-history"] });
+  };
+  const invalidateMonth = () => {
     void qc.invalidateQueries({ queryKey: ["month", monthKey] });
     void qc.invalidateQueries({ queryKey: ["month-history"] });
   };
+
 
   const updateMonth = useMutation({
     mutationFn: async (patch: Partial<Pick<BudgetMonth, "income" | "savings">>) => {
