@@ -185,7 +185,7 @@ export function useBudgetMutations(monthKey: string, monthId: string | undefined
       const { error } = await supabase.from("budget_months").update(patch).eq("id", monthId!);
       if (error) throw error;
     },
-    onSuccess: invalidate,
+    onSuccess: invalidateMonth,
   });
 
   const addExpense = useMutation({
@@ -206,7 +206,7 @@ export function useBudgetMutations(monthKey: string, monthId: string | undefined
       if (error) throw error;
       return data;
     },
-    onSuccess: invalidate,
+    onSuccess: invalidateExpenses,
   });
 
   const updateExpense = useMutation({
@@ -214,7 +214,7 @@ export function useBudgetMutations(monthKey: string, monthId: string | undefined
       const { error } = await supabase.from("expenses").update(input.patch).eq("id", input.id);
       if (error) throw error;
     },
-    onSuccess: invalidate,
+    onSuccess: invalidateExpenses,
   });
 
   const removeExpense = useMutation({
@@ -222,7 +222,7 @@ export function useBudgetMutations(monthKey: string, monthId: string | undefined
       const { error } = await supabase.from("expenses").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: invalidate,
+    onSuccess: invalidateExpenses,
   });
 
   return { updateMonth, addExpense, updateExpense, removeExpense };
