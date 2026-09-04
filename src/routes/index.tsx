@@ -28,6 +28,8 @@ import {
 } from "@/lib/budget-data";
 import {
   CATEGORIES,
+  amountOf,
+
   INCOME_CATEGORY,
   categoryOf,
   currentMonthKey,
