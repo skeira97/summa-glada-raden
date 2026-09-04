@@ -81,6 +81,9 @@ function UtrakningPage() {
     if (typeof sheet.shareA === "number") setShareA(sheet.shareA);
   }, []);
 
+  // Sätts så fort användaren ändrat något — då får molnsvaret inte skriva över.
+  const dirty = useRef(false);
+
   // 1) Lokal data först (snabbt), 2) sedan molnet om man är inloggad.
   useEffect(() => {
     try {
@@ -102,7 +105,8 @@ function UtrakningPage() {
         .eq("user_id", user.id)
         .maybeSingle();
       if (!active) return;
-      if (data?.data) apply(data.data as unknown as Sheet);
+      // Har man hunnit skriva medan hämtningen pågick vinner den lokala datan.
+      if (data?.data && !dirty.current) apply(data.data as unknown as Sheet);
       setSynced(true);
     })();
     return () => {
@@ -114,18 +118,24 @@ function UtrakningPage() {
   useEffect(() => {
     if (!hydrated) return;
     const sheet: Sheet = { a, b, shareA };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sheet));
-    if (!user || !synced) return;
+    // Debounca både localStorage och molnet så inget synkront I/O sker per tangenttryck.
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(sheet));
+      } catch {
+        /* full/blockerad lagring */
+      }
+      if (!user || !synced) return;
       void supabase
         .from("split_sheets")
         .upsert({ user_id: user.id, data: sheet as never }, { onConflict: "user_id" });
-    }, 700);
+    }, 400);
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
     };
   }, [a, b, shareA, hydrated, user, synced]);
+
 
   const sum = (side: Side, only?: "shared" | "private") =>
     side.rows
