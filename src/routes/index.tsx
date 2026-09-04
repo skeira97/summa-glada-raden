@@ -305,7 +305,7 @@ function BudgetApp() {
                       key={c.id}
                       className="bar-grow"
                       style={{
-                        width: `${(c.amount / totalExpenses) * 100}%`,
+                        width: `${(c.amount / categoryTotal) * 100}%`,
                         backgroundColor: c.color,
                       }}
                     />
@@ -318,7 +318,7 @@ function BudgetApp() {
                       <span>{c.label}</span>
                       <span className="ml-auto font-medium">{formatCurrency(c.amount)}</span>
                       <span className="w-12 text-right text-xs text-muted-foreground">
-                        {Math.round((c.amount / totalExpenses) * 100)}%
+                        {Math.round((c.amount / categoryTotal) * 100)}%
                       </span>
                     </li>
                   ))}
