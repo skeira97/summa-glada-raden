@@ -30,7 +30,6 @@ import {
   CATEGORIES,
   amountOf,
 
-  INCOME_CATEGORY,
   categoryOf,
   currentMonthKey,
   daysLeftInMonth,
