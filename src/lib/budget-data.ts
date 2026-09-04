@@ -85,14 +85,15 @@ export function useMonth(monthKey: string, enabled: boolean) {
         await seedRecurring(userId, existing.data.id);
         return existing.data as BudgetMonth;
       }
-
-
+      // upsert i stället för insert: unik-constraint (user_id, month) gör detta
+      // säkert även om två anrop hinner race:a vid snabb månadsnavigering.
       const created = await supabase
         .from("budget_months")
-        .insert({ user_id: userId, month: monthKey })
+        .upsert({ user_id: userId, month: monthKey }, { onConflict: "user_id,month" })
         .select("id, month, income, savings")
         .single();
       if (created.error) throw created.error;
+
 
       // Carry over income from the previous month and seed active fixed costs.
       const prev = await supabase
