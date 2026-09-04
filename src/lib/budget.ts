@@ -77,6 +77,13 @@ export function formatSignedAmount(stored: number): string {
   return n < 0 ? `+${Math.abs(n)}` : String(n);
 }
 
+/** Positivt = utgift, negativt = pengar in. Äldre "inkomst"-rader räknas som pengar in. */
+export function amountOf(e: { amount: number; category: string }): number {
+  return e.category === INCOME_CATEGORY ? -Math.abs(Number(e.amount)) : Number(e.amount);
+}
+
+
+
 
 /** First day of a month as an ISO date string (YYYY-MM-01). */
 export function monthKey(date: Date): string {
