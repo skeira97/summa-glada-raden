@@ -82,6 +82,28 @@ export function amountOf(e: { amount: number; category: string }): number {
   return e.category === INCOME_CATEGORY ? -Math.abs(Number(e.amount)) : Number(e.amount);
 }
 
+export type PaymentFilter = "all" | "unpaid" | "paid";
+type PaymentRow = { amount: number; category: string; is_paid: boolean };
+
+export function matchesPaymentFilter(row: PaymentRow, filter: PaymentFilter): boolean {
+  if (filter === "all") return true;
+  return amountOf(row) > 0 && row.is_paid === (filter === "paid");
+}
+
+/** Income and zero-value draft rows never count as bills. */
+export function paymentSummary(rows: PaymentRow[]) {
+  return rows.reduce((summary, row) => {
+    const amount = amountOf(row);
+    if (amount <= 0) return summary;
+    summary.count += 1;
+    if (row.is_paid) {
+      summary.paid += amount;
+      summary.paidCount += 1;
+    } else summary.unpaid += amount;
+    return summary;
+  }, { paid: 0, unpaid: 0, count: 0, paidCount: 0 });
+}
+
 
 
 

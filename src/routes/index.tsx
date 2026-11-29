@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -12,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChevronLeft, ChevronRight, Plus, Trash2, Wallet, Repeat } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Trash2, Wallet, Repeat, Circle, CircleCheck } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { AnimatedAmount } from "@/components/AnimatedNumber";
 import { useAuth } from "@/hooks/useAuth";
@@ -29,6 +30,9 @@ import {
 import {
   CATEGORIES,
   amountOf,
+  paymentSummary,
+  matchesPaymentFilter,
+  type PaymentFilter,
 
   categoryOf,
   currentMonthKey,
@@ -113,7 +117,7 @@ function BudgetApp() {
   const { data: expenses = [] } = useExpenses(monthRow?.id);
   const { data: history = [] } = useMonthHistory();
   const { data: recurring = [] } = useRecurring();
-  const { updateMonth, addExpense, updateExpense, removeExpense } = useBudgetMutations(
+  const { updateMonth, addExpense, updateExpense, removeExpense, setPayment } = useBudgetMutations(
     month,
     monthRow?.id,
   );
@@ -121,6 +125,9 @@ function BudgetApp() {
 
   const [income, setIncome] = useState("");
   const [savings, setSavings] = useState("");
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("all");
+  const payments = useMemo(() => paymentSummary(expenses), [expenses]);
+  const visibleExpenses = useMemo(() => expenses.filter((row) => matchesPaymentFilter(row, paymentFilter)), [expenses, paymentFilter]);
 
   // Synka fälten bara när man byter månad — annars kan en refetch skriva över
   // det man håller på att skriva in.
@@ -244,10 +251,33 @@ function BudgetApp() {
               <CardTitle className="text-expense">Utgifter</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {expenses.map((expense) => (
+              <div className="grid grid-cols-2 gap-3 border-b pb-4">
+                <div>
+                  <p className="text-xs text-muted-foreground">Kvar att betala</p>
+                  <AnimatedAmount value={payments.unpaid} format={formatCurrency} className="tabular block text-xl font-bold text-expense" />
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-muted-foreground">Redan betalt</p>
+                  <AnimatedAmount value={payments.paid} format={formatCurrency} className="tabular block text-xl font-bold text-income" />
+                </div>
+                <p className="col-span-2 text-xs text-muted-foreground" aria-live="polite">{payments.paidCount} av {payments.count} utgifter betalda</p>
+              </div>
+              <Tabs value={paymentFilter} onValueChange={(value) => {
+                if (value === "all" || value === "unpaid" || value === "paid") setPaymentFilter(value);
+              }}>
+                <TabsList className="grid h-11 w-full grid-cols-3" aria-label="Betalningsfilter">
+                  <TabsTrigger value="all">Alla</TabsTrigger>
+                  <TabsTrigger value="unpaid">Obetalda</TabsTrigger>
+                  <TabsTrigger value="paid">Betalda</TabsTrigger>
+                </TabsList>
+              </Tabs>
+              {visibleExpenses.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">{paymentFilter === "unpaid" && payments.count > 0 ? "Allt är betalt för månaden!" : paymentFilter === "paid" ? "Inga betalda utgifter ännu." : "Inga utgifter att visa."}</p> : null}
+              {visibleExpenses.map((expense) => (
                 <ExpenseRow
                   key={expense.id}
                   expense={expense}
+                  paymentPending={setPayment.isPending}
+                  onTogglePaid={() => setPayment.mutate({ id: expense.id, isPaid: !expense.is_paid })}
                   isRecurring={savedNames.has(expense.name.toLowerCase())}
                   onSave={(patch) => updateExpense.mutate({ id: expense.id, patch })}
                   onRemove={() => removeExpense.mutate(expense.id)}
@@ -418,12 +448,16 @@ function BudgetApp() {
 
 function ExpenseRow({
   expense,
+  paymentPending,
+  onTogglePaid,
   isRecurring,
   onSave,
   onRemove,
   onMakeRecurring,
 }: {
   expense: Expense;
+  paymentPending: boolean;
+  onTogglePaid: () => void;
   isRecurring: boolean;
   onSave: (patch: Partial<Expense>) => void;
   onRemove: () => void;
@@ -431,7 +465,7 @@ function ExpenseRow({
 }) {
   const [name, setName] = useState(expense.name);
   const [amount, setAmount] = useState(formatSignedAmount(Number(expense.amount)));
-  const isIncome = Number(expense.amount) < 0;
+  const isIncome = amountOf(expense) < 0;
 
   useEffect(() => {
     setName(expense.name);
@@ -441,13 +475,24 @@ function ExpenseRow({
   return (
     <div className="card-motion animate-rise space-y-2 rounded-2xl border bg-card p-3">
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
-        <span
+        {amountOf(expense) > 0 ? <Button
+          variant="ghost"
+          size="icon"
+          aria-label={expense.is_paid ? `Markera ${expense.name} som obetald` : `Markera ${expense.name} som betald`}
+          title={expense.is_paid ? "Betald – tryck för att ångra" : "Markera som betald"}
+          aria-pressed={expense.is_paid}
+          disabled={paymentPending}
+          onClick={onTogglePaid}
+          className={cn("h-11 w-11 shrink-0", expense.is_paid ? "text-income" : "text-muted-foreground")}
+        >
+          {expense.is_paid ? <CircleCheck className="h-6 w-6" /> : <Circle className="h-6 w-6" />}
+        </Button> : <span
           className="h-9 w-2 shrink-0 rounded-full"
           style={{
             backgroundColor: isIncome ? "var(--income)" : categoryOf(expense.category).color,
           }}
           aria-hidden
-        />
+        />}
         <Input
           aria-label="Namn på utgift"
           placeholder="Namn på utgift"

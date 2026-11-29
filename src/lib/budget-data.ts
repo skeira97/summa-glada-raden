@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export type BudgetMonth = {
   id: string;
@@ -15,6 +16,7 @@ export type Expense = {
   amount: number;
   category: string;
   sort_order: number;
+  is_paid: boolean;
 };
 
 export type RecurringExpense = {
@@ -123,10 +125,11 @@ export function useExpenses(monthId: string | undefined) {
     queryKey: ["expenses", monthId],
     enabled: Boolean(monthId),
     queryFn: async (): Promise<Expense[]> => {
+      if (!monthId) return [];
       const { data, error } = await supabase
         .from("expenses")
-        .select("id, month_id, name, amount, category, sort_order")
-        .eq("month_id", monthId!)
+        .select("id, month_id, name, amount, category, sort_order, is_paid")
+        .eq("month_id", monthId)
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: true });
       if (error) throw error;
@@ -225,7 +228,32 @@ export function useBudgetMutations(monthKey: string, monthId: string | undefined
     onSuccess: invalidateExpenses,
   });
 
-  return { updateMonth, addExpense, updateExpense, removeExpense };
+  const setPayment = useMutation({
+    mutationFn: async (input: { id: string; isPaid: boolean }) => {
+      if (!monthId) throw new Error("Ingen månad vald");
+      const userId = await requireUserId();
+      const { error, data } = await supabase.from("expenses")
+        .update({ is_paid: input.isPaid })
+        .eq("id", input.id).eq("month_id", monthId).eq("user_id", userId)
+        .select("id").single();
+      if (error) throw error;
+      return data;
+    },
+    onMutate: async (input) => {
+      await qc.cancelQueries({ queryKey: ["expenses", monthId] });
+      const previous = qc.getQueryData<Expense[]>(["expenses", monthId]);
+      qc.setQueryData<Expense[]>(["expenses", monthId], (rows) =>
+        rows?.map((row) => row.id === input.id ? { ...row, is_paid: input.isPaid } : row));
+      return { previous };
+    },
+    onError: (_error, _input, context) => {
+      if (context?.previous) qc.setQueryData(["expenses", monthId], context.previous);
+      toast.error("Betalningsstatus kunde inte sparas. Försök igen.");
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: ["expenses", monthId] }),
+  });
+
+  return { updateMonth, addExpense, updateExpense, removeExpense, setPayment };
 }
 
 export function useRecurringMutations() {

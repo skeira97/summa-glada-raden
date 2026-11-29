@@ -1,0 +1,2 @@
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS is_paid boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.expenses.is_paid IS 'Manually confirmed payment for this monthly expense; new monthly expenses start unpaid.';

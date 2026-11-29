@@ -50,6 +50,7 @@ export type Database = {
           category: string
           created_at: string
           id: string
+          is_paid: boolean
           month_id: string
           name: string
           sort_order: number
@@ -61,6 +62,7 @@ export type Database = {
           category?: string
           created_at?: string
           id?: string
+          is_paid?: boolean
           month_id: string
           name?: string
           sort_order?: number
@@ -72,6 +74,7 @@ export type Database = {
           category?: string
           created_at?: string
           id?: string
+          is_paid?: boolean
           month_id?: string
           name?: string
           sort_order?: number
